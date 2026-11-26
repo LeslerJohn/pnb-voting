@@ -1,0 +1,80 @@
+/* Use the whole output canvas while keeping small forms and portraits legible. */
+.stage-page { min-height: 100svh; }
+.stage-page .stage-shell { width: 100%; max-width: none; }
+
+@media (min-width: 701px) and (min-height: 480px) {
+  .stage-page { height: 100svh; min-height: 0; display: flex; flex-direction: column; }
+  .stage-page > .topbar { flex: none; min-height: 64px; }
+  .stage-page > footer { flex: none; padding-block: 9px; font-size: clamp(.7rem, 1.35svh, 1rem); }
+  .stage-page .stage-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 8px; }
+  .stage-shell > * { min-width: 0; }
+  .stage-page .runway-hero { flex: none; min-height: clamp(124px, 19svh, 220px); }
+  .stage-page .hero-copy { padding: clamp(14px, 2svh, 24px) clamp(24px, 3vw, 72px); }
+  .stage-page .hero-copy h1 { font-size: clamp(3.2rem, min(7vw, 9svh), 7.5rem); }
+  .stage-page .stage-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage-page .qr-panel { flex: 1; min-height: 0; padding: clamp(24px, 4svh, 64px) clamp(28px, 5vw, 160px); }
+  .stage-page .qr-copy { max-width: min(65ch, 58%); }
+  .stage-page .qr-copy h2 { font-size: clamp(3rem, min(8vw, 10svh), 8rem); }
+  .stage-page .qr-copy p:not(.eyebrow) { font-size: clamp(1rem, 2.05svh, 1.7rem); }
+  .stage-page .qr-image { width: clamp(200px, min(31vw, 43svh), 640px); max-height: 100%; object-fit: contain; }
+  .stage-page .stage-compact .runway-hero { min-height: 0; }
+  .stage-page .stage-compact .hero-copy { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }
+  .stage-page .stage-compact .hero-copy .eyebrow { display: none; }
+  .stage-page .stage-compact .hero-copy h1 { margin: 0; font-size: clamp(2.3rem, 5.6svh, 4.7rem); }
+  .stage-page .stage-compact .hero-copy .phase-chip { margin: 0; }
+  .stage-page .spotlight { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: clamp(18px, 3svh, 40px) clamp(24px, 5vw, 140px); }
+  .stage-page .spotlight-slide { grid-template-columns: minmax(100px, min(30vw, 34svh)) minmax(0, 1fr); gap: clamp(28px, 5vw, 180px); }
+  .stage-page .spotlight h2 { font-size: clamp(3rem, min(7vw, 11svh), 9rem); }
+  .stage-page .results-section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage-page .result-grid { flex: 1; min-height: 0; }
+  .stage-page .result-panel { min-height: 0; overflow: auto; }
+  .stage-page .stage-compact .winner-item:only-child .winner-image { width: clamp(80px, 14svh, 210px); }
+
+  /* Race lanes share the available height, independent of the wall's width. */
+  .stage-page .stage-race .runway-hero { min-height: 0; }
+  .stage-page .stage-race .hero-copy { padding: 10px 24px; }
+  .stage-page .stage-race .hero-copy .eyebrow { display: none; }
+  .stage-page .stage-race .hero-copy h1 { margin: 0; font-size: clamp(2rem, 4.5svh, 4.1rem); }
+  .stage-page .stage-race .hero-copy .phase-chip { margin: 0; }
+  .stage-page .stage-race .vote-race { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }
+  .stage-page .stage-race .regatta-heading { flex: none; padding: 8px 20px; }
+  .stage-page .stage-race .regatta-heading h2 { font-size: clamp(1.6rem, 3.7svh, 3.3rem); }
+  .stage-page .stage-race .regatta-heading p:last-child { font-size: clamp(.8rem, 1.6svh, 1.25rem); }
+  .stage-page .stage-race .race-toolbar { flex: none; padding-bottom: 8px; }
+  .stage-page .stage-race .regatta-course { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage-page .stage-race .regatta-ruler { flex: none; margin-left: clamp(250px, 21vw, 620px); padding-block: 5px; }
+  .stage-page .stage-race .race-lane { flex: 1; height: auto; min-height: 48px; grid-template-columns: clamp(250px, 21vw, 620px) minmax(0, 1fr); }
+  .stage-page .stage-race .race-nominee { padding-block: 4px; }
+  .stage-page .stage-race .race-nominee strong { font-size: clamp(.9rem, 1.9svh, 1.55rem); }
+  .stage-page .stage-race .race-nominee span { font-size: clamp(.75rem, 1.5svh, 1.15rem); }
+  .stage-page .stage-race .race-portrait { width: clamp(26px, 4svh, 54px); height: clamp(32px, 5svh, 68px); }
+  .stage-page .stage-race .race-boat-position,.stage-page .stage-race .race-boat,.stage-page .stage-race .race-boat img { width: clamp(40px, 6.3svh, 100px); }
+  .stage-page .stage-race .race-boat img { height: clamp(40px, 6.3svh, 100px); }
+  .stage-page .stage-race .sailing-range { inset-inline: 12px clamp(72px, 9svh, 130px); }
+  .stage-page .stage-race .sail-count { font-size: clamp(.7rem, 1.4svh, 1.1rem); }
+  .stage-page .stage-race .regatta-footer { flex: none; }
+  .stage-page .stage-race .regatta-footer,.stage-page .stage-race .regatta-winners { font-size: clamp(.75rem, 1.55svh, 1.2rem); }
+}
+
+@media (min-aspect-ratio: 24/9) and (min-height: 480px) {
+  .stage-page .stage-shell { padding-inline: 1.25vw; }
+  .stage-page .qr-copy { max-width: 50%; }
+  .stage-page .spotlight-slide { grid-template-columns: minmax(100px, 34svh) minmax(0, 1fr); }
+}
+
+/* Shallow LED canvases reserve the height for the standings and scan target. */
+@media (min-width: 701px) and (min-height: 480px) and (max-height: 650px) {
+  .stage-page > .topbar { min-height: 56px; }
+  .stage-page > footer { padding-block: 6px; }
+  .stage-page .stage-race .runway-hero { display: none; }
+  .stage-page .stage-race .regatta-heading { padding-block: 6px; }
+  .stage-page .stage-race .regatta-heading h2 { font-size: 1.4rem; }
+  .stage-page .stage-race .race-lane { min-height: 40px; }
+  .stage-page .stage-race .race-nominee { padding-block: 3px; }
+  .stage-page .stage-race .race-portrait { width: 23px; height: 29px; }
+  .stage-page .stage-race .race-boat-position,.stage-page .stage-race .race-boat,.stage-page .stage-race .race-boat img { width: 36px; }
+  .stage-page .stage-race .race-boat img { height: 36px; }
+  .stage-page .qr-copy h2 { font-size: 3.2rem; }
+  .stage-page .runway-hero { min-height: 110px; }
+  .stage-page .hero-copy > p:not(.eyebrow) { display: none; }
+}

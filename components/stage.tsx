@@ -34,7 +34,7 @@ export function Stage() {
       const target = new URL("/", process.env.NEXT_PUBLIC_VOTING_URL || window.location.origin);
       if (!["http:", "https:"].includes(target.protocol)) throw new Error("Invalid voting URL");
       setUrl(target.href);
-      void QRCode.toDataURL(target.href, { width: 380, margin: 3, errorCorrectionLevel: "M" })
+      void QRCode.toDataURL(target.href, { width: 768, margin: 3, errorCorrectionLevel: "M" })
         .then(setImage).catch(() => setNotice("The QR code could not be drawn. Use the link below."));
     } catch {
       setNotice("The voting link is invalid. Check NEXT_PUBLIC_VOTING_URL.");
@@ -49,6 +49,7 @@ export function Stage() {
   }
 
   return <MotionConfig reducedMotion="user">
+    <div className="stage-page">
     <Header view="stage" actions={<>
       {raceAvailable && <Button variant="outline" size="sm" onClick={() => { setDisplay("race"); setSpotlight(false); }} aria-pressed={showRace}>
         <Sailboat /> Vote race
@@ -66,9 +67,9 @@ export function Stage() {
       <PollHero phase={data?.phase} />
       {(problem || notice) && <p className="notice" role="alert">{problem || notice}</p>}
       <AnimatePresence mode="wait" initial={false}>
-        {showRace && data ? <motion.div key="race" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
+        {showRace && data ? <motion.div className="stage-content" key="race" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
           <VoteRace data={data} connectionProblem={!!problem} />
-        </motion.div> : showResults && data ? <motion.div key="results" initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .35 }}>
+        </motion.div> : showResults && data ? <motion.div className="stage-content" key="results" initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .35 }}>
           <Results data={data} />
         </motion.div> :
         spotlight && nominee ? <motion.section key="spotlight" className="spotlight" exit={{ opacity: 0 }}>
@@ -93,10 +94,11 @@ export function Stage() {
             {url && <a className="voting-url" href={url}>{url}</a>}
             {data?.turnout != null && <p className="turnout"><Users size={19} /><motion.strong key={data.turnout} initial={{ opacity: .5, y: 4 }} animate={{ opacity: 1, y: 0 }}>{data.turnout}</motion.strong> ballots submitted</p>}
           </div>
-          {image && data?.phase !== "closed" && <img className="qr-image" src={image} alt="QR code for the PNB voting ballot" width="380" height="380" />}
+          {image && data?.phase !== "closed" && <img className="qr-image" src={image} alt="QR code for the PNB voting ballot" width="768" height="768" />}
         </motion.section>}
       </AnimatePresence>
     </main>
     <Footer />
+    </div>
   </MotionConfig>;
 }

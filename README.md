@@ -33,6 +33,12 @@ For an isolated rehearsal, set `REHEARSAL_DATA_DIR` to a new writable directory 
 
 This deployment represents one poll. Use a separate database project for test ballots or a second event. Validate the guest network and run a 300-client rehearsal against the selected hosting, CDN and Supabase region before the party.
 
+## LED wall and desktop display
+
+All page shells use the device width. Open `/stage` on the display output and select **Fullscreen**. The desktop stage fills the available viewport; QR cards, portraits, and the five race lanes scale with the screen height so an ultrawide wall does not produce oversized text or distorted photos. The voting QR is generated at 768 pixels for a clear display. Mobile ballots retain their compact layout.
+
+Set the computer's display output to the LED processor's native canvas resolution, use browser zoom at 100%, and check the real wall before the event. The stage supports standard 16:9 and ultrawide canvases; any letterboxing, cropping, or panel mapping applied by the LED processor must be adjusted on that hardware. Long portrait-result lists can scroll within their panel instead of clipping winners.
+
 ## Traffic and vote handling
 
 Next.js, shadcn/ui controls on Tailwind CSS, Motion for React, Supabase PostgreSQL and Supabase Storage. Phone ballot reads can be cached briefly at the CDN. Phones poll with jitter and submit one small request per ballot. The projector fetches fresh standings independently. Category totals stay hidden until the host enables the live race or reveals final results. Live standings are publicly accessible through the event screen when enabled. Static assets and pre-sized photos keep ballot traffic small.
