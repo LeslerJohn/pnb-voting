@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Crown, Monitor, ScanLine, Settings2, Sparkles } from "lucide-react";
+import { Crown, ScanLine, Sparkles } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { Button } from "@/components/ui/button";
 import { api, categories, phaseLabels, type Nominee, type Phase, type Snapshot } from "@/lib/types";
 
 export function useSnapshot(view: "ballot" | "stage") {
@@ -25,7 +24,7 @@ export function useSnapshot(view: "ballot" | "stage") {
       try {
         const state = await api<Snapshot>(view, { signal: controller.signal });
         if (alive) {
-          finished = state.phase === "revealed";
+          finished = view === "ballot" && state.phase === "revealed";
           delay = state.phase === "open" ? 12000 : 5000;
           setData(state);
           setProblem("");
@@ -34,7 +33,7 @@ export function useSnapshot(view: "ballot" | "stage") {
         if (alive) setProblem(error instanceof Error ? error.message : "Could not load voting.");
       } finally {
         inFlight = false;
-        if (alive && !finished) timer = window.setTimeout(poll, view === "stage" ? 3500 : delay + Math.random() * 3500);
+        if (alive && !finished) timer = window.setTimeout(poll, view === "stage" ? 2000 : delay + Math.random() * 3500);
       }
     }
     function onVisibility() { if (!document.hidden) void poll(); }
@@ -50,15 +49,10 @@ export function useSnapshot(view: "ballot" | "stage") {
   return { data, problem };
 }
 
-export function Header({ view, actions }: { view: "ballot" | "host" | "stage"; actions?: React.ReactNode }) {
-  return <header className="topbar">
-    <Link href="/" aria-label="PNB Mindanao 6 ballot"><Brand /></Link>
-    <nav aria-label="Voting pages" className="top-actions">
-      {view === "ballot" && <Button asChild variant="outline" size="sm"><Link href="/stage"><Monitor /> Event screen</Link></Button>}
-      {view === "host" && <Button asChild variant="outline" size="sm"><a href="/stage" target="_blank" rel="noreferrer"><Monitor /> Event screen <ArrowUpRight /></a></Button>}
-      {view === "stage" && <Button asChild variant="outline" size="sm"><Link href="/host"><Settings2 /> Host</Link></Button>}
-      {actions}
-    </nav>
+export function Header({ view }: { view: "ballot" | "host" | "stage" }) {
+  const brand = <Brand />;
+  return <header className={`topbar topbar-${view}`}>
+    {view === "stage" ? brand : <Link href="/" aria-label="PNB Mindanao 6 ballot">{brand}</Link>}
   </header>;
 }
 
@@ -66,8 +60,8 @@ export function Status({ phase }: { phase?: Phase }) {
   return <span className={`phase-chip ${phase ?? "setup"}`}><i />{phase ? phaseLabels[phase] : "Connecting"}</span>;
 }
 
-export function Footer({ hostLink = false }: { hostLink?: boolean }) {
-  return <footer>PNB Mindanao 6 <span>·</span> Christmas Party 2026 {hostLink && <><span>·</span><Link href="/host">Host console</Link></>}</footer>;
+export function Footer() {
+  return <footer>PNB Mindanao 6 <span>·</span> Christmas Party 2026</footer>;
 }
 
 export function Portrait({ nominee, priority = false }: { nominee: Nominee; priority?: boolean }) {
@@ -92,7 +86,7 @@ export function Results({ data }: { data: Snapshot }) {
   const allResults = data.results;
   if (!allResults) return null;
   return <section className="results-section" aria-label="Voting results">
-    <div className="section-heading"><div><h2>Best dressed results</h2><p>{data.turnout ?? 0} ballots counted</p></div><Crown size={25} /></div>
+    <div className="section-heading results-heading"><div><h2>Best dressed results</h2><p>{data.turnout ?? 0} ballots counted</p></div><Crown size={25} /></div>
     <div className="result-grid">
       {categories.map(({ id, label }) => {
         const nominees = new Map(data.nominees.filter((candidate) => candidate.category === id).map((candidate) => [candidate.id, candidate]));
