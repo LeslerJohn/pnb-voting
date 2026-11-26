@@ -52,15 +52,16 @@ export function Stage() {
       {(problem || notice) && <p className="notice" role="alert">{problem || notice}</p>}
       <AnimatePresence mode="wait" initial={false}>
         {showRace && data ? <motion.div className="stage-content" key="race" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
-          <VoteRace data={data} category={category} revealStarted={data.revealStarted?.[category]} connectionProblem={!!problem} />
+          <VoteRace data={data} category={category} playStarted={data.racePlayStarted?.[category]} held={!!data.raceHold} connectionProblem={!!problem} />
         </motion.div> : showResults && data ? <motion.div className="stage-content" key="results" initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .35 }}>
           <Results data={data} />
         </motion.div> :
         showNominees && nominee ? <motion.section key="spotlight" className="spotlight" exit={{ opacity: 0 }}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div className="spotlight-slide" key={nominee.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18 }}>
+              <p className="eyebrow spotlight-category">{categories.find(({ id }) => id === nominee.category)?.label}</p>
               <div className="spotlight-portrait"><Portrait nominee={nominee} priority /></div>
-              <div><p className="eyebrow">{categories.find(({ id }) => id === nominee.category)?.label}</p><h2>{nominee.name}</h2></div>
+              <h2>{nominee.name}</h2>
             </motion.div>
           </AnimatePresence>
         </motion.section> :

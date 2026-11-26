@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ClipboardList, Images, ImagePlus, LockKeyhole, LogOut, Monitor, Pencil, Plus, Sailboat, ScanLine, Ticket, Trash2, Trophy, Unlock, Users, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, ClipboardList, Eye, EyeOff, Images, ImagePlus, LoaderCircle, LockKeyhole, LogOut, Monitor, Pencil, Plus, RotateCcw, Sailboat, ScanLine, Ticket, Trash2, Trophy, Unlock, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, type Confirmation } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ const nextPhase: Partial<Record<Phase, { phase: Phase; label: string; confirm: s
   setup: { phase: "open", label: "Open voting", confirm: "Open voting? The nominee list will be locked for this event." },
   open: { phase: "closed", label: "Close voting", confirm: "Close voting? Guests will no longer be able to submit ballots." },
   closed: { phase: "open", label: "Reopen voting", confirm: "Reopen voting? Guests will be able to submit ballots again." },
+  revealed: { phase: "open", label: "Reopen voting", confirm: "Reopen voting? The current results will be hidden and guests can submit ballots again." },
 };
 const stageViews: { id: StageView; label: string; icon: typeof ScanLine }[] = [
   { id: "qr", label: "Voting QR", icon: ScanLine },
@@ -44,22 +45,41 @@ function NomineeForm({ editing, nominees, onSave, onCancel, busy }: {
     }
   }
 
-  return <form className="nominee-editor" ref={form} onSubmit={submit}>
+  const shownPhoto = file && preview ? preview : editing?.photo ?? "";
+  const defaultCategory = editing?.category ??
+    categories.find(({ id }) => nominees.filter((nominee) => nominee.category === id).length < contestantsPerCategory)?.id;
+
+  return <form className="roster-editor" ref={form} onSubmit={submit}>
     {editing && <input type="hidden" name="id" value={editing.id} />}
-    <div className="editor-fields">
-      <label>Nominee name<Input name="name" placeholder="e.g. Maria Santos" defaultValue={editing?.name} maxLength={100} required /></label>
-      <label>Category<select name="category" defaultValue={editing?.category ?? categories.find(({ id }) => nominees.filter((nominee) => nominee.category === id).length < contestantsPerCategory)?.id}>
-        {categories.map(({ id, label }) => <option key={id} value={id} disabled={id !== editing?.category && nominees.filter((nominee) => nominee.category === id).length >= contestantsPerCategory}>{label}</option>)}
-      </select></label>
-      <label><span><ImagePlus size={16} /> Portrait</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        <small>Optional. JPEG, PNG, WebP or AVIF, up to 4 MB.</small></label>
-      {editing?.photo && <label className="remove-photo"><input name="removePhoto" type="checkbox" /> Remove current portrait</label>}
-      <div className="form-actions">
-        <Button type="submit" disabled={busy}>{editing ? <Pencil /> : <Plus />} {editing ? "Save nominee" : "Add nominee"}</Button>
-        {editing && <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}><X /> Cancel</Button>}
+    <div className="roster-editor-head"><div>
+      <h3>{editing ? "Edit nominee" : "Add a nominee"}</h3>
+      <p>{editing ? "Update this contestant without changing their ballots." : "Add one contestant to the selected award. Portraits are optional."}</p>
+    </div></div>
+    <div className="roster-editor-body">
+      <div className="roster-fields">
+        <label className="host-field">Nominee name
+          <Input name="name" placeholder="e.g. Maria Santos" defaultValue={editing?.name} maxLength={100} required />
+        </label>
+        <label className="host-field">Category
+          <select name="category" className="host-select" defaultValue={defaultCategory}>
+            {categories.map(({ id, label }) => <option key={id} value={id} disabled={id !== editing?.category && nominees.filter((nominee) => nominee.category === id).length >= contestantsPerCategory}>{label}</option>)}
+          </select>
+        </label>
+        <label className="host-field host-upload">
+          <span className="host-field-label"><ImagePlus size={16} /> Portrait</span>
+          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          <small>Optional. JPEG, PNG, WebP or AVIF, up to 4 MB.</small>
+        </label>
+        {editing?.photo && <label className="host-check"><input name="removePhoto" type="checkbox" /> Remove current portrait</label>}
+        <div className="roster-editor-actions">
+          <Button type="submit" disabled={busy}>{editing ? <Pencil /> : <Plus />} {editing ? "Save nominee" : "Add nominee"}</Button>
+          {editing && <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}><X /> Cancel</Button>}
+        </div>
+      </div>
+      <div className={`roster-preview ${shownPhoto ? "" : "is-empty"}`}>
+        {shownPhoto ? <img src={shownPhoto} alt="Portrait preview" /> : <><ImagePlus size={24} /><span>Portrait preview</span></>}
       </div>
     </div>
-    {(file && preview) || editing?.photo ? <img className="editor-preview" src={file && preview ? preview : editing?.photo ?? ""} alt="Portrait preview" /> : null}
   </form>;
 }
 
@@ -68,6 +88,7 @@ export function Host() {
   const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -78,6 +99,8 @@ export function Host() {
   const [formVersion, setFormVersion] = useState(0);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const rosterReady = categories.every(({ id }) => data?.nominees.filter((nominee) => nominee.category === id).length === contestantsPerCategory);
+  const rosterEditable = data?.phase === "setup" || data?.phase === "closed";
+  const hasEmptyCategory = !!data && categories.some(({ id }) => data.nominees.filter((nominee) => nominee.category === id).length < contestantsPerCategory);
   const codesRemaining = data?.codesRemaining ?? 1000;
   const maxBatch = Math.min(500, codesRemaining);
   const stageView = data?.stageView ?? "qr";
@@ -86,6 +109,29 @@ export function Host() {
   const revealedAwards = data?.revealStarted ?? {};
   const resultsReady = data?.phase === "revealed" &&
     (Object.keys(revealedAwards).length === 0 || (!!revealedAwards.female && !!revealedAwards.male));
+  const nomineeCount = data?.nominees.length ?? 0;
+  const rowTotal = categories.length * contestantsPerCategory;
+  const viewLabel = stageViews.find(({ id }) => id === stageView)?.label ?? "Voting QR";
+  const phaseHint = data?.phase === "setup"
+    ? rosterReady
+      ? data.issued
+        ? "Roster and attendee codes are ready. Open voting when you are."
+        : "Generate attendee codes before opening voting."
+      : "Add exactly five nominees in each category to open voting."
+    : data?.phase === "open"
+      ? "Voting is live. Share the QR and watch ballots arrive."
+      : data?.phase === "closed"
+        ? "Voting is closed. Reopen the ballot or show the results on the projector."
+        : data?.phase === "revealed"
+          ? "Results are live. Reopen voting or replay a race."
+          : "";
+  const rosterDescription = data?.phase === "setup"
+    ? "Add exactly five contestants per award. Portraits are optional."
+    : data?.phase === "closed"
+      ? "Voting is closed. Update names and portraits before reopening."
+      : data?.phase === "open"
+        ? "The roster is locked while voting is open."
+        : "The roster is locked after the results are announced.";
 
   const getState = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/api/host/state", { cache: "no-store", signal });
@@ -226,6 +272,13 @@ export function Host() {
     });
   }
 
+  function resetRace() {
+    void run(async () => {
+      await api("host/display", post({ reset: true }));
+      await refreshAfterChange();
+    }, "Projector race reset. Waiting for Show results.");
+  }
+
   function showResults() {
     if (!data) return;
     const label = categories.find(({ id }) => id === stageCategory)?.label ?? "this award";
@@ -241,6 +294,20 @@ export function Host() {
     });
   }
 
+  function toggleLive() {
+    if (!data) return;
+    if (data.raceVisible) {
+      void run(async () => { await api("host/display", post({ visible: false })); await refreshAfterChange(); });
+      return;
+    }
+    setConfirmation({
+      title: "Show live counts",
+      message: "Nominee vote totals will become public on the projector during voting.",
+      label: "Show live counts",
+      onConfirm: () => void run(async () => { await api("host/display", post({ visible: true })); await refreshAfterChange(); }),
+    });
+  }
+
   function signOut() {
     const logout = () => void run(async () => { await api("host/logout", { method: "POST" }); setData(null); setCodes([]); setSignedIn(false); setEditing(null); });
     if (codes.length) {
@@ -251,95 +318,135 @@ export function Host() {
   return <div className="app-page host-page">
     <Header view="host" />
     <main className={`page-shell host-shell ${!data ? "host-entry" : ""}`}>
-      <div className="host-heading"><div><p className="eyebrow">Tropical Runway</p><h1>Voting host</h1></div>{data && <Button variant="outline" disabled={busy} onClick={signOut}><LogOut /> Sign out</Button>}</div>
-      {error && <p className="notice" role="alert">{error}</p>}
-      {info && <p className="positive" role="status">{info}</p>}
-      {loading ? <p className="empty-panel">Loading host controls…</p> : !signedIn || !data ?
-        <form className="host-card sign-in" onSubmit={signIn}><LockKeyhole size={28} /><h2>Welcome, host</h2><p>Sign in to manage contestants and voting.</p><label>Host password
-          <Input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-        </label><Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button></form> : <div className="host-workspace">
-        <section className="host-card phase-panel">
-          <div><Status phase={data.phase} /><h2>Poll controls</h2><p>Open and close voting. Use the projector panel below to reveal the final sail race.</p>
-            {data.phase === "setup" && <p className="field-hint">Add 5 contestants per category and issue attendee codes to open voting.</p>}
-            {data.phase === "closed" && <p className="field-hint">Voting is closed. Reopen voting to accept more ballots, or choose an award and select Show results in the projector panel.</p>}
+      {loading ? <div className="host-loading" role="status"><LoaderCircle className="host-spinner" aria-hidden /><div><strong>Loading host controls…</strong><span>Connecting to the voting service.</span></div></div> :
+        !signedIn || !data ? <section className="host-auth">
+          <div className="host-auth-panel">
+            <p className="host-kicker">PNB Mindanao 6 · Christmas In The Tropics</p>
+            <h1>Voting host</h1>
+            <p className="host-auth-lede">Run the ballot, manage the guest list, and control the projector from one place.</p>
+            <p className="host-auth-note"><LockKeyhole size={16} /> Host access only</p>
           </div>
-          <div className="host-metrics"><span><Ticket /><strong>{data.issued ?? 0}</strong> codes issued</span><span><Users /><strong>{data.turnout ?? 0}</strong> ballots cast</span></div>
-          {nextPhase[data.phase] && <Button size="lg" disabled={busy || (data.phase === "setup" && (!rosterReady || !data.issued))} onClick={phaseChange}>
-            {data.phase === "closed" ? <Unlock /> : <LockKeyhole />}{nextPhase[data.phase]?.label}
-          </Button>}
-        </section>
-        <section className="host-card projector-panel">
-          <div className="section-heading"><div><h2>Projector</h2><p>Open the event screen, then choose what the audience sees. Every control stays on this host page.</p></div><Monitor size={22} /></div>
-          <div className="projector-open">
-            <Button size="lg" onClick={openProjector}><Monitor /> Show projector</Button>
-            <p>Opens the event screen in its own window. Move it to the projector and press F11 for fullscreen.</p>
-          </div>
-          <div className="projector-view">
-            <div className="category-switch" role="group" aria-label="Projector view">
-              {stageViews.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={busy || (id === "results" && !resultsReady)}
-                aria-pressed={stageView === id} onClick={() => chooseStageView(id)}><Icon size={15} />{label}</button>)}
+          <form className="host-auth-card" onSubmit={signIn}>
+            <div className="host-auth-mark"><LockKeyhole size={26} /></div>
+            <div><h2>Host sign-in</h2><p>Enter the password set for this event.</p></div>
+            <label className="host-field">Host password
+              <div className="host-password">
+                <Input type={showPassword ? "text" : "password"} autoComplete="current-password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} required />
+                <button type="button" className="host-password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}>
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+            </label>
+            {error && <p className="host-alert error" role="alert"><CircleAlert size={17} /><span>{error}</span></p>}
+            <Button type="submit" size="lg" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+          </form>
+        </section> : <>
+          <section className="host-command" aria-label="Event command">
+            <div className="host-command-main">
+              <p className="host-kicker">PNB Mindanao 6 · Christmas In The Tropics</p>
+              <div className="host-command-title"><h1>Voting host</h1><Status phase={data.phase} /></div>
+              <p className="host-command-lede">One page for the ballot, the guest codes, and the projector.</p>
             </div>
-            <div className="projector-category"><span>Award</span>
-              <div className="category-switch" role="group" aria-label="Race award">
-                {categories.map(({ id, label }) => <button key={id} type="button" disabled={busy} aria-pressed={stageCategory === id}
-                  onClick={() => chooseStageCategory(id)}>{label}</button>)}
+            <div className="host-command-side">
+              <div className="host-command-metrics">
+                <div className="host-command-metric"><Ticket /><div><strong>{data.issued ?? 0}</strong><span>codes issued</span></div></div>
+                <div className="host-command-metric"><Users /><div><strong>{data.turnout ?? 0}</strong><span>ballots cast</span></div></div>
+                <div className="host-command-metric"><ClipboardList /><div><strong>{nomineeCount}/{rowTotal}</strong><span>roster</span></div></div>
+              </div>
+              <div className="host-command-actions">
+                {nextPhase[data.phase] && <Button size="lg" className="host-primary" disabled={busy || (data.phase === "setup" && (!rosterReady || !data.issued)) || ((data.phase === "closed" || data.phase === "revealed") && !rosterReady)} onClick={phaseChange}>
+                  {data.phase === "closed" || data.phase === "revealed" ? <Unlock /> : <LockKeyhole />}{nextPhase[data.phase]?.label}
+                </Button>}
+                <Button variant="outline" className="host-light" onClick={openProjector}><Monitor /> Show projector</Button>
+                <Button variant="ghost" className="host-signout" disabled={busy} onClick={signOut}><LogOut /> Sign out</Button>
               </div>
             </div>
+            <p className="host-command-hint">{phaseHint}</p>
+          </section>
+          {error && <p className="host-alert error" role="alert"><CircleAlert size={17} /><span>{error}</span></p>}
+          {info && <p className="host-alert success" role="status"><CheckCircle2 size={17} /><span>{info}</span></p>}
+          <div className="host-console">
+            <section className="host-panel host-projector">
+              <div className="host-panel-head">
+                <div className="host-panel-icon"><Monitor size={20} /></div>
+                <div><h2>Projector</h2><p>Choose what your guests see. Every change lands in the projector window.</p></div>
+                <span className="host-chip">{viewLabel}</span>
+              </div>
+              <div className="host-control-groups">
+                <div className="host-control-group"><span className="host-control-label">Screen</span>
+                  <div className="host-segmented" role="group" aria-label="Projector view">
+                    {stageViews.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={busy || (id === "results" && !resultsReady)} aria-pressed={stageView === id} onClick={() => chooseStageView(id)}><Icon size={15} />{label}</button>)}
+                  </div>
+                </div>
+                <div className="host-control-group"><span className="host-control-label">Award</span>
+                  <div className="host-segmented" role="group" aria-label="Race award">
+                    {categories.map(({ id, label }) => <button key={id} type="button" disabled={busy} aria-pressed={stageCategory === id} onClick={() => chooseStageCategory(id)}>{label}</button>)}
+                  </div>
+                </div>
+              </div>
+              <div className="host-playback">
+                <div className="host-playback-copy"><h3>Results playback</h3><p>Play the selected award&apos;s sail race. Each sail counts one vote at a time; the winner reaches the finish first, then the rest of the fleet catches up.</p></div>
+                <div className="host-playback-actions">
+                  <Button variant="outline" disabled={busy} onClick={resetRace}><RotateCcw /> Reset race</Button>
+                  <Button size="lg" disabled={busy || !canShowResults} onClick={showResults}><Trophy /> Show results</Button>
+                </div>
+                {!canShowResults && <p className="field-hint">Close voting before showing results.</p>}
+                {data.phase === "revealed" && !resultsReady && <p className="field-hint">Show the other award&apos;s results to unlock the portrait Results view.</p>}
+              </div>
+              {data.phase !== "revealed" && <div className="host-setting">
+                <div><h3>Live vote counts</h3><p>Show running totals in the race view while voting is open. Leave this off to keep counts hidden until you show results.</p></div>
+                <div className="host-setting-control">
+                  <span className={`host-setting-state ${data.raceVisible ? "is-on" : ""}`}>{data.raceVisible ? "Public" : "Hidden"}</span>
+                  <button type="button" role="switch" aria-checked={!!data.raceVisible} aria-label="Show live vote counts" className="host-switch" disabled={busy} onClick={toggleLive}><span /></button>
+                </div>
+              </div>}
+            </section>
+            {(data.phase === "setup" || data.phase === "open" || codes.length > 0) && <section className="host-panel host-codes">
+              <div className="host-panel-head">
+                <div className="host-panel-icon"><Ticket size={20} /></div>
+                <div><h2>Attendee codes</h2><p>One unique 3-digit code per guest. Save each batch before you leave this page.</p></div>
+                <span className="host-chip">{codesRemaining} left</span>
+              </div>
+              {(data.phase === "setup" || data.phase === "open") && <form className="host-generate" onSubmit={issue}>
+                <label className="host-field">Codes to generate
+                  <Input type="number" min={1} max={Math.max(1, maxBatch)} disabled={maxBatch === 0} value={Number.isNaN(count) ? "" : Math.min(count, Math.max(1, maxBatch))} onChange={(event) => setCount(event.target.valueAsNumber)} required />
+                </label>
+                <Button type="submit" disabled={busy || maxBatch === 0}><Plus />{maxBatch === 0 ? "All codes issued" : "Generate codes"}</Button>
+              </form>}
+              {codes.length > 0 ? <div className="host-batch">
+                <div className="host-batch-head"><div><strong>Latest batch</strong><span>{codes.length} {codes.length === 1 ? "code" : "codes"} · download now</span></div><Button variant="outline" onClick={download}>Download CSV</Button></div>
+                <ul className="host-code-list">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
+              </div> : <p className="field-hint">Each code can submit one ballot covering both awards.</p>}
+            </section>}
+            <section className="host-panel host-roster">
+              <div className="host-panel-head">
+                <div className="host-panel-icon"><ClipboardList size={20} /></div>
+                <div><h2>Nominee roster</h2><p>{rosterDescription}</p></div>
+                <span className="host-chip">{nomineeCount} / {rowTotal}</span>
+              </div>
+              {rosterEditable && (editing || hasEmptyCategory)
+                ? <NomineeForm key={`${editing?.id ?? "new"}-${formVersion}`} editing={editing} nominees={data.nominees} onSave={save} onCancel={() => setEditing(null)} busy={busy} />
+                : rosterEditable ? <p className="roster-note">Both categories are full. Choose Edit on a contestant to update their details.</p> : null}
+              <div className="roster-toolbar">
+                <div className="host-segmented" role="group" aria-label="Roster category">
+                  {categories.map(({ id, label }) => <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>{label}<span className="host-count">{data.nominees.filter((nominee) => nominee.category === id).length}/{contestantsPerCategory}</span></button>)}
+                </div>
+              </div>
+              <ul className="roster-list">
+                {data.nominees.filter((nominee) => nominee.category === category).map((nominee) => <li key={nominee.id} className="roster-row">
+                  <div className="roster-thumb"><Portrait nominee={nominee} key={nominee.photo ?? ""} /></div>
+                  <div className="roster-person"><strong>{nominee.name}</strong><span>{categories.find(({ id }) => id === nominee.category)?.label}</span></div>
+                  {rosterEditable && <div className="roster-actions">
+                    <Button size="icon" variant="ghost" disabled={busy} onClick={() => setEditing(nominee)} aria-label={`Edit ${nominee.name}`}><Pencil /></Button>
+                    <Button size="icon" variant="ghost" disabled={busy} onClick={() => remove(nominee)} aria-label={`Remove ${nominee.name}`}><Trash2 /></Button>
+                  </div>}
+                </li>)}
+              </ul>
+              {!data.nominees.some((nominee) => nominee.category === category) && <p className="empty-text">No nominees in this category yet.</p>}
+            </section>
+            <Results data={data} />
           </div>
-          <div className="results-playback">
-            <div><h3>Show results</h3><p>Play the selected award&apos;s sail race. Each sail counts up one vote at a time; the winner reaches the finish first, then the rest of the fleet catches up.</p></div>
-            <Button size="lg" disabled={busy || !canShowResults} onClick={showResults}><Trophy /> Show results</Button>
-            {!canShowResults && <p className="field-hint">Close voting before showing the results.</p>}
-            {data.phase === "revealed" && !resultsReady && <p className="field-hint">Show the other award&apos;s results to unlock the portrait Results view.</p>}
-          </div>
-          {data.phase !== "revealed" && <div className="race-display-setting">
-            <div><h3>Live vote counts</h3><p>Show running totals in the race view while voting is open. Leave this off to keep counts hidden until you show results.</p></div>
-            <Button variant="outline" disabled={busy} aria-pressed={!!data.raceVisible} onClick={() => {
-              if (data.raceVisible) {
-                void run(async () => { await api("host/display", post({ visible: false })); await refreshAfterChange(); });
-              } else setConfirmation({
-                title: "Show live counts",
-                message: "Nominee vote totals will become public on the projector during voting.",
-                label: "Show live counts",
-                onConfirm: () => void run(async () => { await api("host/display", post({ visible: true })); await refreshAfterChange(); }),
-              });
-            }}>{data.raceVisible ? "Hide live counts" : "Show live counts"}</Button>
-          </div>}
-        </section>
-        {(data.phase === "setup" || data.phase === "open" || codes.length > 0) && <section className="host-card host-codes">
-          <div className="section-heading"><div><h2>Attendee codes</h2><p>Hand one unique 3-digit code to each guest at check-in. Save each batch as soon as you generate it.</p><p>{codesRemaining} of 1,000 codes available · 000–999</p></div><Ticket size={22} /></div>
-          {(data.phase === "setup" || data.phase === "open") && <form onSubmit={issue} className="issue-form">
-            <label>Number of codes<Input type="number" min={1} max={Math.max(1, maxBatch)} disabled={maxBatch === 0} value={Number.isNaN(count) ? "" : Math.min(count, Math.max(1, maxBatch))} onChange={(event) => setCount(event.target.valueAsNumber)} required /></label>
-            <Button type="submit" disabled={busy || maxBatch === 0}><Plus />{maxBatch === 0 ? "All codes issued" : "Generate codes"}</Button>
-          </form>}
-          {codes.length > 0 && <div className="code-batch"><div><strong>Latest batch · {codes.length} codes</strong><Button variant="outline" onClick={download}>Download CSV</Button></div>
-            <ul>{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul></div>}
-        </section>}
-        <section className="host-card host-nominees">
-          <div className="section-heading"><div><h2>Nominees</h2><p>{data.phase === "setup" ? "Add 5 contestants for Best Dress Female and 5 for Best Dress Male, with optional portraits." : "The ballot roster is locked."}</p>
-            <p>Highest votes win each category. Tied leaders share the win.</p>
-          </div><ClipboardList size={22} /></div>
-          {data.phase === "setup" && (editing || categories.some(({ id }) => data.nominees.filter((nominee) => nominee.category === id).length < contestantsPerCategory)
-            ? <NomineeForm key={`${editing?.id ?? "new"}-${formVersion}`} editing={editing} nominees={data.nominees} onSave={save} onCancel={() => setEditing(null)} busy={busy} />
-            : <p className="positive">Both categories are full. Edit or remove a contestant below to change the roster.</p>)}
-          <div className="category-switch" role="group" aria-label="Manage category">
-            {categories.map(({ id, label }) => <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>
-              {label} <span>{data.nominees.filter((nominee) => nominee.category === id).length}/{contestantsPerCategory}</span>
-            </button>)}
-          </div>
-          <ul className="nominee-admin-list">
-            {data.nominees.filter((nominee) => nominee.category === category).map((nominee) => <li key={nominee.id}>
-              <div className="mini-portrait"><Portrait nominee={nominee} key={nominee.photo ?? ""} /></div><strong>{nominee.name}</strong>
-              {data.phase === "setup" && <>
-                <Button size="icon" variant="ghost" disabled={busy} onClick={() => setEditing(nominee)} aria-label={`Edit ${nominee.name}`}><Pencil /></Button>
-                <Button size="icon" variant="ghost" disabled={busy} onClick={() => remove(nominee)} aria-label={`Remove ${nominee.name}`}><Trash2 /></Button>
-              </>}
-            </li>)}
-          </ul>
-          {!data.nominees.some((nominee) => nominee.category === category) && <p className="empty-text">No nominees in this category yet.</p>}
-        </section>
-        <Results data={data} />
-      </div>}
+        </>}
     </main>
     <Footer />
     <ConfirmDialog request={confirmation} onDismiss={() => setConfirmation(null)} />

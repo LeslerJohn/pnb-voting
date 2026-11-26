@@ -1,6 +1,6 @@
 export const categories = [
-  { id: "female", label: "Best Dress Female" },
-  { id: "male", label: "Best Dress Male" },
+  { id: "female", label: "Best Dressed Female" },
+  { id: "male", label: "Best Dressed Male" },
 ] as const;
 
 export const contestantsPerCategory = 5;
@@ -21,6 +21,8 @@ export type Snapshot = {
   stageView?: StageView | null;
   stageCategory?: Category | null;
   revealStarted?: Partial<Record<Category, string>> | null;
+  racePlayStarted?: Partial<Record<Category, string>> | null;
+  raceHold?: boolean | null;
 };
 
 export const phaseLabels: Record<Phase, string> = {

@@ -94,7 +94,20 @@ export function Ballot() {
         review ? <motion.section className="ballot-form-panel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setReview(false); setError(""); }}><ArrowLeft /> Back to nominees</Button>
           <h2>Review your ballot</h2>
-          <dl className="review-choices">{categories.map(({ id, label }) => <div key={id}><dt>{label}</dt><dd>{choice(id)?.name}</dd></div>)}</dl>
+          <div className="review-cards">
+            {categories.map(({ id, label }) => {
+              const nominee = choice(id);
+              return nominee ? <div className="review-pick" key={id}>
+                <p className="eyebrow">{label}</p>
+                <button type="button" className="nominee-card" aria-pressed="true" disabled>
+                  <div className="portrait-frame"><Portrait nominee={nominee} priority />
+                    <span className="portrait-star" aria-hidden><Check size={17} /></span>
+                  </div>
+                  <span className="nominee-name">{nominee.name}</span>
+                </button>
+              </div> : null;
+            })}
+          </div>
           <form onSubmit={submit}>
             <label htmlFor="attendee-code"><Ticket size={17} /> Attendee code</label>
             <Input id="attendee-code" name="attendee-code" value={code} type="text" inputMode="numeric" pattern="[0-9]{3}" autoComplete="off" spellCheck={false}
@@ -131,7 +144,7 @@ export function Ballot() {
         {!voted && <div className="ballot-actions">
           {selectedCount === 2 ? <Button size="lg" onClick={() => setReview(true)}>Review ballot <ArrowRight /></Button> :
             <Button size="lg" disabled={!choice(category)} onClick={() => setCategory(category === "female" ? "male" : "female")}>
-              {category === "female" ? "Go to Best Dress Male" : "Go to Best Dress Female"} <ArrowRight />
+              {category === "female" ? "Go to Best Dressed Male" : "Go to Best Dressed Female"} <ArrowRight />
             </Button>}
         </div>}
       </section>}

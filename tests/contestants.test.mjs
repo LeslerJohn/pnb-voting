@@ -12,6 +12,10 @@ const migrations = [
   "20261127020000_three_digit_codes.sql",
   "20261127030000_projector_reveal.sql",
   "20261127040000_reopen_voting.sql",
+  "20261127050000_reopen_after_reveal.sql",
+  "20261127060000_edit_nominees_when_closed.sql",
+  "20261127070000_reset_race_play.sql",
+  "20261127080000_race_reset_hold.sql",
 ];
 const codeHash = "a".repeat(64);
 
@@ -22,7 +26,7 @@ before(async () => {
   }
 });
 beforeEach(async () => {
-  await db.exec("truncate public.party_ballots, public.party_passes, public.party_nominees; update public.party_poll set phase = 'setup', race_visible = false, stage_view = 'qr', stage_category = 'female', reveal_started = '{}'::jsonb;");
+  await db.exec("truncate public.party_ballots, public.party_passes, public.party_nominees; update public.party_poll set phase = 'setup', race_visible = false, stage_view = 'qr', stage_category = 'female', reveal_started = '{}'::jsonb, race_play_started = '{}'::jsonb, race_hold = false;");
 });
 after(() => db.close());
 
@@ -112,9 +116,10 @@ test("opening requires exactly five per category and issued attendee codes", asy
   assert.equal((await add("female", "Late contestant")).status, "phase");
 });
 
-test("closing the poll can be reopened before the reveal", async () => {
+test("a closed or revealed poll can be reopened", async () => {
   const nominees = await roster();
-  await call("party_issue", { hashes: [codeHash] });
+  const secondHash = "c".repeat(64);
+  await call("party_issue", { hashes: [codeHash, secondHash] });
   await call("party_phase", { phase: "open" });
   assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
   assert.equal((await call("party_phase", { phase: "open" })).status, "ok");
@@ -123,8 +128,47 @@ test("closing the poll can be reopened before the reveal", async () => {
   const males = nominees.filter((nominee) => nominee.category === "male");
   assert.equal((await call("party_cast", { codeHash, femaleId: females[0].id, maleId: males[0].id })).status, "accepted");
   assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
-  assert.equal((await call("party_phase", { phase: "revealed" })).status, "ok");
-  assert.equal((await call("party_phase", { phase: "open" })).status, "phase");
+  assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
+  let snapshot = await call("party_snapshot", { view: "host" });
+  assert.equal(snapshot.phase, "revealed");
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
+  assert.equal((await call("party_phase", { phase: "open" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "host" });
+  assert.equal(snapshot.phase, "open");
+  assert.deepEqual(snapshot.revealStarted, {});
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal((await call("party_cast", { codeHash: secondHash, femaleId: females[1].id, maleId: males[1].id })).status, "accepted");
+  assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
+  assert.equal((await call("party_reveal", { category: "male" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "host" });
+  assert.equal(snapshot.phase, "revealed");
+  assert.equal(typeof snapshot.racePlayStarted.male, "string");
+  assert.equal((await call("party_phase", { phase: "open" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "host" });
+  assert.equal(snapshot.phase, "open");
+  assert.deepEqual(snapshot.revealStarted, {});
+  assert.deepEqual(snapshot.racePlayStarted, {});
+});
+
+test("nominees can be edited while closed but voted contestants are protected", async () => {
+  const nominees = await roster();
+  await call("party_issue", { hashes: [codeHash] });
+  await call("party_phase", { phase: "open" });
+  const females = nominees.filter((nominee) => nominee.category === "female");
+  const males = nominees.filter((nominee) => nominee.category === "male");
+  assert.equal((await call("party_cast", { codeHash, femaleId: females[0].id, maleId: males[0].id })).status, "accepted");
+  assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
+  assert.equal((await call("party_nominee", { action: "save", id: females[0].id, category: "female", name: "Updated while closed" })).status, "ok");
+  assert.equal((await call("party_snapshot", { view: "host" })).nominees.find((nominee) => nominee.id === females[0].id).name, "Updated while closed");
+  assert.equal((await call("party_nominee", { action: "delete", id: females[0].id })).status, "votes");
+  assert.equal((await call("party_nominee", { action: "save", id: females[0].id, category: "male", name: "Updated while closed" })).status, "votes");
+  assert.equal((await call("party_nominee", { action: "save", id: females[1].id, category: "female", name: "Edited no-vote" })).status, "ok");
+  assert.equal((await call("party_nominee", { action: "delete", id: females[1].id })).status, "ok");
+  assert.equal((await call("party_phase", { phase: "open" })).status, "nominees");
+  assert.equal((await call("party_nominee", { action: "save", category: "female", name: "Replacement" })).status, "ok");
+  assert.equal((await call("party_phase", { phase: "open" })).status, "ok");
+  assert.equal((await call("party_snapshot", { view: "host" })).phase, "open");
 });
 
 test("the host controls the projector view and each award's reveal timing", async () => {
@@ -137,6 +181,7 @@ test("the host controls the projector view and each award's reveal timing", asyn
   assert.equal(snapshot.stageView, "nominees");
   assert.equal(snapshot.stageCategory, "male");
   assert.equal(snapshot.revealStarted.male, undefined);
+  assert.equal(snapshot.racePlayStarted.male, undefined);
   assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
   assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
   snapshot = await call("party_snapshot", { view: "stage" });
@@ -144,15 +189,88 @@ test("the host controls the projector view and each award's reveal timing", asyn
   assert.equal(snapshot.stageView, "race");
   assert.equal(snapshot.stageCategory, "female");
   assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
   assert.equal(snapshot.revealStarted.male, undefined);
   assert.equal((await call("party_reveal", { category: "male" })).status, "ok");
   snapshot = await call("party_snapshot", { view: "host" });
   assert.equal(typeof snapshot.revealStarted.male, "string");
+  assert.equal(typeof snapshot.racePlayStarted.male, "string");
   const ballot = await call("party_snapshot", { view: "ballot" });
   assert.equal(ballot.stageView, null);
   assert.equal(ballot.revealStarted, null);
+  assert.equal(ballot.racePlayStarted, null);
   assert.equal(ballot.turnout, null);
   assert.equal(ballot.results, null);
+});
+
+test("changing the projector view or award clears the played race", async () => {
+  await roster();
+  await call("party_issue", { hashes: [codeHash] });
+  await call("party_phase", { phase: "open" });
+  await call("party_phase", { phase: "closed" });
+  assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
+  let snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
+  assert.equal((await call("party_display", { view: "nominees" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.stageView, "nominees");
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal((await call("party_display", { view: "race" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.stageView, "race");
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
+  assert.equal((await call("party_display", { category: "male" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.stageCategory, "male");
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal((await call("party_reveal", { category: "male" })).status, "ok");
+  assert.equal((await call("party_display", { view: "results" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.stageView, "results");
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal(typeof snapshot.revealStarted.male, "string");
+});
+
+test("resetting the race holds the projector at zero until Show results", async () => {
+  await roster();
+  await call("party_issue", { hashes: [codeHash] });
+  await call("party_phase", { phase: "open" });
+  let snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, false);
+  assert.equal((await call("party_display", { reset: true })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.phase, "open");
+  assert.equal(snapshot.stageView, "race");
+  assert.equal(snapshot.raceHold, true);
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal((await call("party_display", { visible: true })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, false);
+  assert.equal((await call("party_phase", { phase: "closed" })).status, "ok");
+  assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, false);
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
+  assert.equal((await call("party_display", { reset: true })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, true);
+  assert.deepEqual(snapshot.racePlayStarted, {});
+  assert.equal(typeof snapshot.revealStarted.female, "string");
+  assert.equal((await call("party_reveal", { category: "female" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, false);
+  assert.equal(typeof snapshot.racePlayStarted.female, "string");
+  assert.equal((await call("party_phase", { phase: "open" })).status, "ok");
+  snapshot = await call("party_snapshot", { view: "stage" });
+  assert.equal(snapshot.raceHold, false);
 });
 
 test("one vote per category is recorded and tied leaders remain joint winners", async () => {

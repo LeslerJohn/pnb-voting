@@ -88,7 +88,7 @@ async function changePhase(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!["open", "closed", "revealed"].includes(body?.phase)) return fail("Unknown voting phase.");
   const state = await call<Status>("party_phase", { phase: body.phase });
-  if (state.status === "nominees") return fail("Add exactly 5 contestants for Best Dress Female and 5 for Best Dress Male before opening voting.", 409);
+  if (state.status === "nominees") return fail("Add exactly 5 contestants for Best Dressed Female and 5 for Best Dressed Male before opening voting.", 409);
   if (state.status === "passes") return fail("Generate attendee codes before opening voting.", 409);
   if (state.status !== "ok") return fail("That phase change is unavailable.", 409);
   return json({ ok: true });
@@ -139,7 +139,8 @@ async function manageNominee(request: NextRequest) {
     if (result.status === "missing") return fail("This nominee was already removed.", 404);
     if (result.status === "duplicate") return fail("A nominee with that name already exists in this category.", 409);
     if (result.status === "limit") return fail("Each category is limited to 5 contestants. Edit or remove an existing contestant first.", 409);
-    return fail("Nominees are locked once voting opens.", 409);
+    if (result.status === "votes") return fail("This contestant already has ballots and cannot be removed or moved to another category.", 409);
+    return fail("Nominees can only be edited during setup or while voting is closed.", 409);
   }
   if (result.oldPhoto && portraitKey.test(result.oldPhoto)) await removePortrait(result.oldPhoto);
   return json({ ok: true });
@@ -176,7 +177,11 @@ export async function POST(request: NextRequest, context: Context) {
     if (path === "host/phase") return await changePhase(request);
     if (path === "host/display") {
       const body = await request.json().catch(() => null);
-      const args: { visible?: boolean; view?: string; category?: string } = {};
+      const args: { visible?: boolean; view?: string; category?: string; reset?: boolean } = {};
+      if (body?.reset !== undefined) {
+        if (typeof body.reset !== "boolean") return fail("Choose whether to reset the race.");
+        args.reset = body.reset;
+      }
       if (body?.visible !== undefined) {
         if (typeof body.visible !== "boolean") return fail("Choose whether to show race counts.");
         args.visible = body.visible;

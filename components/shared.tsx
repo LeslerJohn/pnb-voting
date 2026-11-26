@@ -12,19 +12,17 @@ export function useSnapshot(view: "ballot" | "stage") {
   useEffect(() => {
     let alive = true;
     let inFlight = false;
-    let finished = false;
     let delay = 5000;
     let timer: number | undefined;
     const controller = new AbortController();
 
     async function poll() {
-      if (inFlight || finished) return;
+      if (inFlight) return;
       inFlight = true;
       if (timer) window.clearTimeout(timer);
       try {
         const state = await api<Snapshot>(view, { signal: controller.signal });
         if (alive) {
-          finished = view === "ballot" && state.phase === "revealed";
           delay = state.phase === "open" ? 12000 : 5000;
           setData(state);
           setProblem("");
@@ -33,7 +31,7 @@ export function useSnapshot(view: "ballot" | "stage") {
         if (alive) setProblem(error instanceof Error ? error.message : "Could not load voting.");
       } finally {
         inFlight = false;
-        if (alive && !finished) timer = window.setTimeout(poll, view === "stage" ? 2000 : delay + Math.random() * 3500);
+        if (alive) timer = window.setTimeout(poll, view === "stage" ? 2000 : delay + Math.random() * 3500);
       }
     }
     function onVisibility() { if (!document.hidden) void poll(); }
@@ -74,10 +72,15 @@ export function Portrait({ nominee, priority = false }: { nominee: Nominee; prio
 export function PollHero({ phase }: { phase?: Phase }) {
   return <section className="runway-hero">
     <div className="hero-copy">
-      <p className="eyebrow"><Sparkles size={15} /> Christmas in the Tropics</p>
-      <h1>Tropical <em>Runway</em></h1>
-      <p>Best dressed awards</p>
-      <Status phase={phase} />
+      <div className="event-heading">
+        <p className="event-title">PNB Mindanao 6</p>
+        <p className="event-kicker"><span /><Sparkles size={15} aria-hidden /> Christmas In The Tropics <span /></p>
+      </div>
+      <div className="hero-main">
+        <h1>Tropical <em>Runway</em></h1>
+        <p>Best dressed awards</p>
+        <Status phase={phase} />
+      </div>
     </div>
   </section>;
 }

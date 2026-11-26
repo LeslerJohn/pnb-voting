@@ -14,7 +14,7 @@ const globalDatabase = globalThis as typeof globalThis & {
 const rehearsalDirectory = resolve(/*turbopackIgnore: true*/ process.env.REHEARSAL_DATA_DIR ?? ".rehearsal");
 const portraitDirectory = join(rehearsalDirectory, "portraits");
 const bucket = "party-portraits";
-const migrationsVersion = "20261127040000";
+const migrationsVersion = "20261127080000";
 const migration = "20261116000000_party_ballot.sql";
 let cloudClient: SupabaseClient | undefined;
 
@@ -71,6 +71,30 @@ async function migrateLocalDatabase(db: PGlite) {
   );
   if (!reopenMigration.rows[0].installed) {
     await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127040000_reopen_voting.sql"), "utf8"));
+  }
+  const revealReopenMigration = await db.query<{ installed: boolean }>(
+    `select position('(''revealed'', ''open'')' in pg_get_functiondef('public.party_phase(jsonb)'::regprocedure)) > 0 as installed`
+  );
+  if (!revealReopenMigration.rows[0].installed) {
+    await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127050000_reopen_after_reveal.sql"), "utf8"));
+  }
+  const editClosedMigration = await db.query<{ installed: boolean }>(
+    `select position('has_ballots' in pg_get_functiondef('public.party_nominee(jsonb)'::regprocedure)) > 0 as installed`
+  );
+  if (!editClosedMigration.rows[0].installed) {
+    await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127060000_edit_nominees_when_closed.sql"), "utf8"));
+  }
+  const racePlayMigration = await db.query<{ installed: boolean }>(
+    "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'party_poll' and column_name = 'race_play_started') as installed"
+  );
+  if (!racePlayMigration.rows[0].installed) {
+    await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127070000_reset_race_play.sql"), "utf8"));
+  }
+  const raceHoldMigration = await db.query<{ installed: boolean }>(
+    "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'party_poll' and column_name = 'race_hold') as installed"
+  );
+  if (!raceHoldMigration.rows[0].installed) {
+    await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127080000_race_reset_hold.sql"), "utf8"));
   }
 }
 

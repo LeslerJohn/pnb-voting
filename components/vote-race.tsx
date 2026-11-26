@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Flag, Trophy, Waves } from "lucide-react";
+import { Flag, Trophy } from "lucide-react";
 import { Portrait } from "@/components/shared";
 import { categories, type Category, type Nominee, type Snapshot } from "@/lib/types";
 
@@ -25,8 +25,8 @@ function fractionalVotes(votes: number, elapsed: number) {
   return Math.min(votes, elapsed / stepMs * stepVotes);
 }
 
-export function VoteRace({ data, category, revealStarted, connectionProblem = false }: {
-  data: Snapshot; category: Category; revealStarted?: string; connectionProblem?: boolean;
+export function VoteRace({ data, category, playStarted, held = false, connectionProblem = false }: {
+  data: Snapshot; category: Category; playStarted?: string; held?: boolean; connectionProblem?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
   const nominees = data.nominees.filter((nominee) => nominee.category === category).slice(0, maxLanes);
@@ -37,8 +37,8 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
   const finalLeaderVotes = Math.max(0, ...nominees.map((nominee) => rawFinalVotes(nominee.id)));
   const scale = Math.max(1, finalLeaderVotes);
   const voteWord = scale === 1 ? "vote" : "votes";
-  const parsedReveal = revealStarted ? Date.parse(revealStarted) : Number.NaN;
-  const revealAt = Number.isFinite(parsedReveal) ? parsedReveal : null;
+  const parsedPlay = playStarted ? Date.parse(playStarted) : Number.NaN;
+  const playAt = Number.isFinite(parsedPlay) ? parsedPlay : null;
   const countDuration = Math.ceil(finalLeaderVotes / stepVotes) * stepMs;
   const ranks = new Map(nominees.map((nominee) => [
     nominee.id,
@@ -51,16 +51,16 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
   const [now, setNow] = useState(() => Date.now());
   const playWindow = revealStartDelayMs + raceDuration;
   // A stored reveal only lights up the race while the play is fresh or still running.
-  const playFresh = revealAt !== null && now - revealAt <= playWindow + 500;
+  const playFresh = playAt !== null && now - playAt <= playWindow + 500;
   const phaseFinal = data.phase === "revealed";
-  const categoryRevealed = !phaseFinal || playFresh;
+  const categoryRevealed = !held && (!phaseFinal || playFresh);
   const final = phaseFinal && categoryRevealed;
   const tally = categoryRevealed ? rawTally : null;
   const counts = categoryRevealed ? rawCounts : new Map<string, number>();
   const finalVotes = (id: string) => counts.get(id) ?? 0;
-  const elapsed = revealAt === null ? null : Math.max(0, now - revealAt - revealStartDelayMs);
-  const racing = !!tally && final && revealAt !== null && !reducedMotion && countDuration > 0 && (elapsed ?? 0) < countDuration;
-  const catchingUp = !!tally && final && revealAt !== null && !reducedMotion && catchUpTail > 0 &&
+  const elapsed = playAt === null ? null : Math.max(0, now - playAt - revealStartDelayMs);
+  const racing = !!tally && final && playAt !== null && !reducedMotion && countDuration > 0 && (elapsed ?? 0) < countDuration;
+  const catchingUp = !!tally && final && playAt !== null && !reducedMotion && catchUpTail > 0 &&
     (elapsed ?? 0) >= countDuration && (elapsed ?? 0) < raceDuration;
   const raceFinished = !racing && !catchingUp;
   const shownVotes = (id: string) => {
@@ -88,15 +88,15 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
   };
 
   useEffect(() => {
-    if (revealAt === null || !phaseFinal || reducedMotion || raceDuration <= 0) return;
+    if (playAt === null || !phaseFinal || reducedMotion || raceDuration <= 0) return;
     setNow(Date.now());
     let frame = 0;
-    const wait = Math.max(0, revealAt + revealStartDelayMs - Date.now());
+    const wait = Math.max(0, playAt + revealStartDelayMs - Date.now());
     const timer = window.setTimeout(() => {
       const tick = () => {
         const current = Date.now();
         setNow(current);
-        if (current - revealAt < revealStartDelayMs + raceDuration) frame = window.requestAnimationFrame(tick);
+        if (current - playAt < revealStartDelayMs + raceDuration) frame = window.requestAnimationFrame(tick);
       };
       tick();
     }, wait);
@@ -104,28 +104,20 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
       window.clearTimeout(timer);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [revealAt, phaseFinal, reducedMotion, raceDuration]);
+  }, [playAt, phaseFinal, reducedMotion, raceDuration]);
 
-  const status = connectionProblem ? "Connection interrupted · showing the last counts" :
+  const status = held ? "Waiting for Show results." :
+    connectionProblem ? "Connection interrupted · showing the last counts" :
     racing ? `${totalShown} of ${totalFinal} votes counted · final results` :
     final ? `${data.turnout ?? 0} ballots counted · final results` :
     tally ? `${data.turnout ?? 0} ballots counted · live standings` :
     "Boats are ready. The host will reveal the results.";
-  const heading = racing ? "The results are sailing in" :
-    catchingUp ? "The fleet is coming ashore" :
-    final && tally ? "The results are ashore" :
-    "Sail for your favourite";
+  const showFooter = !held && (!tally || racing || catchingUp || final);
 
   return <section className="vote-race" aria-label="Tropical voting race">
-    <div className="regatta-heading">
-      <div><p className="race-kicker"><Waves size={17} /> The Christmas regatta</p>
-        <h2>{heading}</h2>
-        <p>{status}</p>
-      </div>
-    </div>
     <div className="race-toolbar">
+      <p className="race-status">{status}</p>
       <span className="race-category">{label}</span>
-      {tally && !racing && finalLeaderVotes > 0 && <span className="course-scale">Course scale · {scale} {voteWord}</span>}
     </div>
     <div className={`regatta-course ${reducedMotion ? "" : "waves-moving"}`}>
       <div className="regatta-ruler" aria-hidden><span>START</span><span><Flag size={14} /> {tally && !racing && finalLeaderVotes > 0 ? `${scale} ${voteWord.toUpperCase()}` : "FINISH"}</span></div>
@@ -135,9 +127,9 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
           const leading = !!tally && !racing && shownLeader > 0 && votes === shownLeader;
           return <div className={`race-lane ${leading ? "race-leading" : ""}`} key={nominee.id}>
             <div className="race-nominee">
-              <div className="race-portrait"><Portrait nominee={nominee} /></div>
+              <div className="race-portrait"><Portrait nominee={nominee} priority /></div>
               <div><strong>{nominee.name}</strong>
-                <span>{tally ? `${votes} ${votes === 1 ? "vote" : "votes"}` : "Counts hidden"}</span></div>
+                <span>{held ? "0 votes" : tally ? `${votes} ${votes === 1 ? "vote" : "votes"}` : "Counts hidden"}</span></div>
               {leading && <Trophy size={17} aria-label={final && !racing ? "Highest vote total" : "Currently leading"} />}
             </div>
             <div className="race-water">
@@ -147,7 +139,7 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
                   transition={{ duration: reducedMotion ? 0 : racing || catchingUp ? 0 : final ? 3.2 : 1.3, ease: [0.16, 1, 0.3, 1] }}>
                   <div className="race-boat">
                     <img src="/regatta-boat.webp" alt="" width={100} height={90} />
-                    <span className="sail-count">{tally ? votes : "?"}</span>
+                    <span className="sail-count">{held ? 0 : tally ? votes : "?"}</span>
                   </div>
                 </motion.div>
               </div>
@@ -155,7 +147,7 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
           </div>;
         })}
     </div>
-    <div className={`regatta-footer ${final && raceFinished ? "regatta-final-footer" : ""}`}>
+    {showFooter && <div className={`regatta-footer ${final && raceFinished ? "regatta-final-footer" : ""}`}>
       {racing ? <p>Counting the votes…</p> :
         catchingUp ? <p>The winner has crossed the line…</p> :
         final && tally ? <div className="regatta-winners" role="status">
@@ -163,7 +155,7 @@ export function VoteRace({ data, category, revealStarted, connectionProblem = fa
             <Trophy size={19} /><p><strong>{leaders.map((nominee) => nominee.name).join(" & ")}</strong>
               {leaders.length > 1 ? " · tied for first" : " · winner"} · {finalLeaderVotes} votes</p>
           </>}
-        </div> : <p>{tally ? "The course scale adjusts with the leader. Equal votes travel the same distance." : "The race begins when the host shows the results."}</p>}
-    </div>
+        </div> : <p>The race begins when the host shows the results.</p>}
+    </div>}
   </section>;
 }
