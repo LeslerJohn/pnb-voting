@@ -1,0 +1,83 @@
+.vote-race { margin-top: 18px; overflow: hidden; border: 1px solid #75bbb9; border-radius: 17px; background: #f8fffc; }
+.regatta-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 23px 24px 16px; }
+.race-kicker { display: flex; align-items: center; gap: 7px; color: #126b6d; font-size: .83rem; font-weight: 700; }
+.regatta-heading h2 { font: 400 clamp(2rem, 4vw, 3.4rem)/1.05 var(--display); color: #104747; margin-block: 4px 7px; }
+.regatta-heading p:last-child { color: #375c5a; font-size: .86rem; }
+.race-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 0 24px 14px; }
+.race-toolbar .category-switch { margin: 0; }
+.course-scale { color: #375c5a; font-size: .78rem; }
+.regatta-course { background: #a9e5e5; border-block: 1px solid #78c8cc; }
+.regatta-ruler { display: flex; justify-content: space-between; margin-left: 260px; padding: 8px 26px 8px 16px; font-size: .65rem; font-weight: 700; letter-spacing: .07em; color: #15585e; }
+.regatta-ruler span:last-child { display: flex; align-items: center; gap: 4px; }
+.race-lane { display: grid; grid-template-columns: 250px minmax(0,1fr); min-height: 91px; }
+.race-nominee { display: flex; align-items: center; gap: 10px; background: #f0f8e9; border-top: 1px solid #b2d1bd; border-right: 1px solid #b2d1bd; padding: 12px 15px; min-width: 0; }
+.race-portrait { width: 43px; height: 55px; flex: none; overflow: hidden; border: 1px solid #619999; border-radius: 7px; }
+.race-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.race-portrait .portrait-placeholder span { font-size: 1.3rem; }
+.race-portrait .portrait-placeholder svg { display: none; }
+.race-nominee > div:nth-child(2) { flex: 1; min-width: 0; }
+.race-nominee strong { display: block; overflow-wrap: anywhere; color: #123f40; font-size: .89rem; }
+.race-nominee span { display: block; color: #3d645b; font-size: .76rem; margin-top: 3px; }
+.race-nominee > svg { color: #91600d; flex: none; }
+.race-leading .race-nominee { background: #fff1c4; }
+.race-water { position: relative; min-width: 0; background: repeating-linear-gradient(0deg, #a6e2e2 0px, #a6e2e2 21px, #96dadd 23px, #b7eceb 25px, #a6e2e2 31px); border-top: 1px dashed #6abcc46b; overflow: hidden; }
+.race-water::after { content: ""; position: absolute; top: 0; bottom: 0; right: 16px; width: 7px; background: repeating-linear-gradient(#ecffff 0 9px,#377d81 9px 18px); opacity: .65; }
+.sailing-range { position: absolute; inset: 0 98px 0 10px; }
+.race-boat-position { position: absolute; top: 1px; width: 84px; }
+.race-boat { position: relative; width: 84px; }
+.race-boat img { width: 84px; height: 84px; object-fit: contain; display: block; filter: drop-shadow(0 3px 2px #176e702b); }
+.sail-count { position: absolute; right: 7px; bottom: 0; min-width: 26px; padding: 2px 6px; border: 1px solid #d58647; border-radius: 20px; background: #fff9df; color: #673818; font-size: .75rem; text-align: center; font-weight: 700; }
+.waves-moving .race-boat { animation: boat-bob 2.9s ease-in-out infinite; }
+.waves-moving .race-lane:nth-child(even) .race-boat { animation-delay: -.9s; }
+.waves-moving .race-water { animation: water-drift 5s linear infinite; }
+@keyframes boat-bob { 0%,100% { transform: translateY(1px) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes water-drift { to { background-position: 0 31px; } }
+.regatta-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 24px; color: #375c5a; font-size: .76rem; }
+.race-pages { display: flex; align-items: center; gap: 9px; }
+.regatta-final-footer { background: #fff0be; color: #674914; }
+.regatta-winners { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; font-size: .86rem; }
+.regatta-winners svg { flex: none; }
+.regatta-winners p { overflow-wrap: anywhere; }
+.race-empty { color: #28585a; text-align: center; padding: 40px 18px; }
+.race-display-setting { display: flex; flex: 1 0 100%; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); }
+.race-display-setting > div { flex: 1 1 250px; }
+.race-display-setting h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+.race-display-setting p { max-width: 65ch; }
+.stage-race .runway-hero { min-height: 0; }
+.stage-race .hero-copy { padding-block: 12px; }
+.stage-race .hero-copy h1 { font-size: clamp(2.8rem, 5vw, 4.1rem); }
+.stage-race .hero-copy > p:not(.eyebrow) { display: none; }
+.stage-race .hero-copy .phase-chip { margin-top: 4px; }
+@media (min-width: 701px) {
+  .stage-race .hero-copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; gap: 8px 20px; padding: 15px 24px; }
+  .stage-race .hero-copy .eyebrow { width: 100%; }
+  .stage-race .hero-copy h1 { font-size: clamp(2.4rem, 5svh, 4rem); margin: 0; }
+  .stage-race .hero-copy .phase-chip { margin: 0; }
+  .stage-race .vote-race { margin-top: 12px; }
+  .stage-race .regatta-heading { padding: 12px 20px 9px; }
+  .stage-race .race-kicker { display: none; }
+  .stage-race .regatta-heading h2 { font-size: clamp(1.75rem, 4svh, 2.8rem); margin-block: 0 3px; }
+  .stage-race .race-toolbar { padding: 0 20px 9px; }
+  .stage-race .race-lane { min-height: 58px; height: clamp(58px, 8.2svh, 84px); }
+  .stage-race .race-nominee { padding-block: 5px; }
+  .stage-race .race-portrait { width: 34px; height: 43px; }
+  .stage-race .race-boat-position { top: 50%; transform: translateY(-50%); width: 72px; }
+  .stage-race .race-boat,.stage-race .race-boat img { width: 72px; }
+  .stage-race .race-boat img { height: 67px; }
+  .stage-race .regatta-footer { padding-block: 7px; }
+}
+@media (max-width: 700px) {
+  .race-lane { grid-template-columns: 140px minmax(0,1fr); min-height: 87px; }
+  .regatta-ruler { margin-left: 140px; padding-inline: 9px 17px; font-size: .58rem; }
+  .race-nominee { padding: 9px 8px; gap: 6px; }
+  .race-portrait { width: 30px; height: 40px; }
+  .race-nominee strong { font-size: .77rem; }
+  .race-nominee > svg { width: 12px; }
+  .regatta-heading { padding: 17px 15px 12px; }
+  .race-toolbar { padding-inline: 15px; }
+  .regatta-footer { padding-inline: 15px; }
+  .sailing-range { inset-inline: 3px 70px; }
+  .race-boat-position,.race-boat,.race-boat img { width: 64px; }
+  .race-boat img { height: 77px; }
+}
+@media (prefers-reduced-motion: reduce) { .waves-moving .race-boat,.waves-moving .race-water { animation: none; } }

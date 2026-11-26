@@ -31,7 +31,8 @@ function unexpected(error: unknown) {
 export async function GET(request: NextRequest, context: Context) {
   const path = (await context.params).path.join("/");
   try {
-    if (path === "ballot" || path === "stage") return json(await snapshot(path), sharedCache);
+    if (path === "stage") return json(await snapshot("stage"));
+    if (path === "ballot") return json(await snapshot("ballot"), sharedCache);
     if (path === "host/state") {
       if (!isHost(request)) return fail("Sign in to the host console.", 401);
       return json(await snapshot("host"));
@@ -175,6 +176,13 @@ export async function POST(request: NextRequest, context: Context) {
     }
     if (path === "host/issue") return await issue(request);
     if (path === "host/phase") return await changePhase(request);
+    if (path === "host/display") {
+      const body = await request.json().catch(() => null);
+      if (typeof body?.visible !== "boolean") return fail("Choose whether to show race counts.");
+      const result = await call<Status>("party_display", { visible: body.visible });
+      if (result.status !== "ok") return fail("Race visibility cannot change after the final reveal.", 409);
+      return json({ ok: true });
+    }
     if (path === "host/nominee") return await manageNominee(request);
     return fail("Page not found.", 404);
   } catch (error) {

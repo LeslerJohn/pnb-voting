@@ -202,11 +202,24 @@ export function Host() {
           <Input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         </label><Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button></form> : <>
         <section className="host-card phase-panel">
-          <div><Status phase={data.phase} /><h2>Poll controls</h2><p>Category totals appear after the reveal.</p></div>
+          <div><Status phase={data.phase} /><h2>Poll controls</h2><p>Choose when the audience can see the standings.</p></div>
           <div className="host-metrics"><span><Ticket /><strong>{data.issued ?? 0}</strong> codes issued</span><span><Users /><strong>{data.turnout ?? 0}</strong> ballots cast</span></div>
           {nextPhase[data.phase] && <Button size="lg" disabled={busy} onClick={phaseChange}>
             {data.phase === "closed" ? <Eye /> : <LockKeyhole />}{nextPhase[data.phase]?.label}
           </Button>}
+          {data.phase !== "revealed" && <div className="race-display-setting">
+            <div><h3>Live boat race</h3><p>Show vote totals publicly on the event screen while voting is open. Final results become public when you reveal them.</p></div>
+            <Button variant="outline" disabled={busy} aria-pressed={!!data.raceVisible} onClick={() => {
+              if (data.raceVisible) {
+                void run(async () => { await api("host/display", post({ visible: false })); await refreshAfterChange(); });
+              } else setConfirmation({
+                title: "Show live race counts",
+                message: "Nominee vote totals will become public on the event screen during voting.",
+                label: "Show live race",
+                onConfirm: () => void run(async () => { await api("host/display", post({ visible: true })); await refreshAfterChange(); }),
+              });
+            }}>{data.raceVisible ? "Hide live race" : "Show live race"}</Button>
+          </div>}
         </section>
         {(data.phase === "setup" || data.phase === "open" || codes.length > 0) && <section className="host-card">
           <div className="section-heading"><div><h2>Attendee codes</h2><p>Hand one unique code to each guest at check-in. Save each batch as soon as you generate it.</p></div><Ticket size={22} /></div>

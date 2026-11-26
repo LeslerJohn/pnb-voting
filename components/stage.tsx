@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { ChevronLeft, ChevronRight, Images, Maximize, Pause, Play, ScanLine, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Images, Maximize, Pause, Play, ScanLine, Sailboat, Trophy, Users } from "lucide-react";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { Footer, Header, PollHero, Portrait, Results, useSnapshot } from "@/components/shared";
 import { categories } from "@/lib/types";
+import { VoteRace } from "@/components/vote-race";
 
 export function Stage() {
   const { data, problem } = useSnapshot("stage");
@@ -14,16 +15,20 @@ export function Stage() {
   const [image, setImage] = useState("");
   const [notice, setNotice] = useState("");
   const [spotlight, setSpotlight] = useState(false);
+  const [display, setDisplay] = useState<"auto" | "qr" | "race" | "results">("auto");
   const [playing, setPlaying] = useState(false);
   const [slide, setSlide] = useState(0);
   const total = data?.nominees.length ?? 0;
   const nominee = total ? data?.nominees[slide % total] : undefined;
+  const raceAvailable = !!data && (data.phase === "revealed" || !!data.raceVisible);
+  const showRace = raceAvailable && (data?.phase === "revealed" ? display !== "results" : display === "race" || (display === "auto" && !spotlight));
+  const showResults = data?.phase === "revealed" && display === "results";
 
   useEffect(() => {
-    if (!spotlight || !playing || total < 2 || data?.phase === "revealed") return;
+    if (!spotlight || showRace || !playing || total < 2 || data?.phase === "revealed") return;
     const timer = window.setInterval(() => setSlide((value) => (value + 1) % total), 6000);
     return () => window.clearInterval(timer);
-  }, [spotlight, playing, total, data?.phase]);
+  }, [spotlight, showRace, playing, total, data?.phase]);
   useEffect(() => {
     try {
       const target = new URL("/", process.env.NEXT_PUBLIC_VOTING_URL || window.location.origin);
@@ -45,16 +50,25 @@ export function Stage() {
 
   return <MotionConfig reducedMotion="user">
     <Header view="stage" actions={<>
-      {total > 0 && data?.phase !== "revealed" && <Button variant="outline" size="sm" onClick={() => setSpotlight(!spotlight)}>
+      {raceAvailable && <Button variant="outline" size="sm" onClick={() => { setDisplay("race"); setSpotlight(false); }} aria-pressed={showRace}>
+        <Sailboat /> Vote race
+      </Button>}
+      {data?.phase === "revealed" && <Button variant="outline" size="sm" onClick={() => { setDisplay("results"); setSpotlight(false); }} aria-pressed={showResults}>
+        <Trophy /> Results
+      </Button>}
+      {data?.phase !== "revealed" && <Button variant="outline" size="sm" onClick={() => { setDisplay("qr"); setSpotlight(false); }}><ScanLine /> Voting QR</Button>}
+      {total > 0 && data?.phase !== "revealed" && <Button variant="outline" size="sm" onClick={() => { setDisplay("qr"); setSpotlight(!spotlight); }}>
         {spotlight ? <ScanLine /> : <Images />}{spotlight ? "Show voting QR" : "Show nominees"}
       </Button>}
       <Button variant="outline" size="sm" onClick={fullscreen}><Maximize /> Fullscreen</Button>
     </>} />
-    <main className={`page-shell stage-shell ${data?.phase === "revealed" || spotlight ? "stage-compact" : ""}`}>
+    <main className={`page-shell stage-shell ${data?.phase === "revealed" || spotlight ? "stage-compact" : ""} ${showRace ? "stage-race" : ""}`}>
       <PollHero phase={data?.phase} />
       {(problem || notice) && <p className="notice" role="alert">{problem || notice}</p>}
       <AnimatePresence mode="wait" initial={false}>
-        {data?.phase === "revealed" ? <motion.div key="results" initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .35 }}>
+        {showRace && data ? <motion.div key="race" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
+          <VoteRace data={data} connectionProblem={!!problem} />
+        </motion.div> : showResults && data ? <motion.div key="results" initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .35 }}>
           <Results data={data} />
         </motion.div> :
         spotlight && nominee ? <motion.section key="spotlight" className="spotlight" exit={{ opacity: 0 }}>

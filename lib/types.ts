@@ -12,6 +12,8 @@ export type Snapshot = {
   turnout: number | null;
   issued: number | null;
   results: { id: string; votes: number }[] | null;
+  raceVisible?: boolean;
+  raceResults?: { id: string; votes: number }[] | null;
 };
 
 export const phaseLabels: Record<Phase, string> = {

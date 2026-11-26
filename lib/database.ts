@@ -4,7 +4,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Snapshot } from "@/lib/types";
 
-type Routine = "party_snapshot" | "party_cast" | "party_phase" | "party_issue" | "party_nominee";
+type Routine = "party_snapshot" | "party_cast" | "party_phase" | "party_issue" | "party_nominee" | "party_display";
 
 const globalDatabase = globalThis as typeof globalThis & { rehearsalDatabase?: Promise<PGlite> };
 const rehearsalDirectory = resolve(/*turbopackIgnore: true*/ process.env.REHEARSAL_DATA_DIR ?? ".rehearsal");
@@ -39,6 +39,12 @@ async function localDatabase() {
           if (error.code !== "42710") throw error;
         });
         await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", migration), "utf8"));
+      }
+      const raceMigration = await db.query<{ installed: boolean }>(
+        "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'party_poll' and column_name = 'race_visible') as installed"
+      );
+      if (!raceMigration.rows[0].installed) {
+        await db.exec(await readFile(join(process.cwd(), "supabase", "migrations", "20261127000000_race_display.sql"), "utf8"));
       }
       return db;
     })().catch((error) => {
