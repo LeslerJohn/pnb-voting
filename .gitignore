@@ -5,3 +5,5 @@ node_modules/
 *.tsbuildinfo
 next-env.d.ts
 .rehearsal/
+pnpm-lock.yaml
+pnpm-workspace.yaml
