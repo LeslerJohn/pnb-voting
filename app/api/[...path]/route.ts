@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { hash, isHost, setHost, verifyPassword } from "@/lib/auth";
@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
 type Status = { status: string; receipt?: string; oldPhoto?: string };
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const photoLimit = 4 * 1024 * 1024;
 const sharedCache = { "Cache-Control": "public, max-age=0, s-maxage=3, stale-while-revalidate=4" };
 const noStore = { "Cache-Control": "no-store" };
@@ -52,9 +51,9 @@ export async function GET(request: NextRequest, context: Context) {
 
 async function cast(request: NextRequest) {
   const body = await request.json().catch(() => null);
-  const code = typeof body?.code === "string" ? body.code.toUpperCase().replace(/[\s-]/g, "") : "";
-  if (code.length !== 12 || [...code].some((character) => !alphabet.includes(character))) {
-    return fail("Enter the 12-character attendee code from check-in.");
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  if (!/^\d{3}$/.test(code)) {
+    return fail("Enter the 3-digit attendee code from check-in, including any leading zeros.");
   }
   if (typeof body?.femaleId !== "string" || !uuid.test(body.femaleId) || typeof body?.maleId !== "string" || !uuid.test(body.maleId)) {
     return fail("Choose one nominee in each category.");
@@ -69,28 +68,27 @@ async function cast(request: NextRequest) {
   }
 }
 
-function issueCode() {
-  const raw = Array.from(randomBytes(12), (byte) => alphabet[byte & 31]).join("");
-  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8)}`;
-}
-
 async function issue(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const count = body?.count;
   if (!Number.isInteger(count) || count < 1 || count > 500) return fail("Generate between 1 and 500 codes at once.");
-  const codes = new Set<string>();
-  while (codes.size < count) codes.add(issueCode());
-  const list = [...codes];
-  const result = await call<Status>("party_issue", { hashes: list.map((code) => hash(code.replaceAll("-", ""))) });
+  const pool = Array.from({ length: 1000 }, (_, value) => String(value).padStart(3, "0"));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const codesByHash = new Map(pool.map((code) => [hash(code), code]));
+  const result = await call<Status & { hashes: string[]; remaining?: number }>("party_issue", { hashes: [...codesByHash.keys()], count });
+  if (result.status === "capacity") return fail(`Only ${result.remaining ?? 0} unused 3-digit codes remain. Generate a smaller batch.`, 409);
   if (result.status !== "ok") return fail("Ticket issuance ended when voting closed.", 409);
-  return json({ codes: list });
+  return json({ codes: result.hashes.map((codeHash) => codesByHash.get(codeHash)!) });
 }
 
 async function changePhase(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!["open", "closed", "revealed"].includes(body?.phase)) return fail("Unknown voting phase.");
   const state = await call<Status>("party_phase", { phase: body.phase });
-  if (state.status === "nominees") return fail("Add at least one nominee to both categories first.", 409);
+  if (state.status === "nominees") return fail("Add exactly 5 contestants for Best Dress Female and 5 for Best Dress Male before opening voting.", 409);
   if (state.status === "passes") return fail("Generate attendee codes before opening voting.", 409);
   if (state.status !== "ok") return fail("That phase change is unavailable.", 409);
   return json({ ok: true });
@@ -140,7 +138,7 @@ async function manageNominee(request: NextRequest) {
     if (uploaded) await removePortrait(uploaded);
     if (result.status === "missing") return fail("This nominee was already removed.", 404);
     if (result.status === "duplicate") return fail("A nominee with that name already exists in this category.", 409);
-    if (result.status === "limit") return fail("The ballot supports up to 100 nominees.", 409);
+    if (result.status === "limit") return fail("Each category is limited to 5 contestants. Edit or remove an existing contestant first.", 409);
     return fail("Nominees are locked once voting opens.", 409);
   }
   if (result.oldPhoto && portraitKey.test(result.oldPhoto)) await removePortrait(result.oldPhoto);
@@ -178,9 +176,31 @@ export async function POST(request: NextRequest, context: Context) {
     if (path === "host/phase") return await changePhase(request);
     if (path === "host/display") {
       const body = await request.json().catch(() => null);
-      if (typeof body?.visible !== "boolean") return fail("Choose whether to show race counts.");
-      const result = await call<Status>("party_display", { visible: body.visible });
-      if (result.status !== "ok") return fail("Race visibility cannot change after the final reveal.", 409);
+      const args: { visible?: boolean; view?: string; category?: string } = {};
+      if (body?.visible !== undefined) {
+        if (typeof body.visible !== "boolean") return fail("Choose whether to show race counts.");
+        args.visible = body.visible;
+      }
+      if (body?.view !== undefined) {
+        if (!["qr", "nominees", "race", "results"].includes(body.view)) return fail("Unknown projector view.");
+        args.view = body.view;
+      }
+      if (body?.category !== undefined) {
+        if (body.category !== "female" && body.category !== "male") return fail("Unknown award category.");
+        args.category = body.category;
+      }
+      if (!Object.keys(args).length) return fail("Choose a projector setting.");
+      const result = await call<Status>("party_display", args);
+      if (result.status === "phase") return fail("Race visibility cannot change after the final reveal.", 409);
+      if (result.status !== "ok") return fail("The projector setting could not be changed.", 409);
+      return json({ ok: true });
+    }
+    if (path === "host/reveal") {
+      const body = await request.json().catch(() => null);
+      if (body?.category !== "female" && body?.category !== "male") return fail("Choose an award category.");
+      const result = await call<Status>("party_reveal", { category: body.category });
+      if (result.status === "phase") return fail("Close voting before showing the results.", 409);
+      if (result.status !== "ok") return fail("The results could not be shown.", 409);
       return json({ ok: true });
     }
     if (path === "host/nominee") return await manageNominee(request);

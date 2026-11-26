@@ -3,17 +3,24 @@ export const categories = [
   { id: "male", label: "Best Dress Male" },
 ] as const;
 
+export const contestantsPerCategory = 5;
+
 export type Category = typeof categories[number]["id"];
 export type Phase = "setup" | "open" | "closed" | "revealed";
+export type StageView = "qr" | "nominees" | "race" | "results";
 export type Nominee = { id: string; category: Category; name: string; photo: string | null };
 export type Snapshot = {
   phase: Phase;
   nominees: Nominee[];
   turnout: number | null;
   issued: number | null;
+  codesRemaining?: number | null;
   results: { id: string; votes: number }[] | null;
   raceVisible?: boolean;
   raceResults?: { id: string; votes: number }[] | null;
+  stageView?: StageView | null;
+  stageCategory?: Category | null;
+  revealStarted?: Partial<Record<Category, string>> | null;
 };
 
 export const phaseLabels: Record<Phase, string> = {
