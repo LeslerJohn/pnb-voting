@@ -5,6 +5,7 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
 import "./race.css";
 import "./led-display.css";
+import "./presentation.css";
 
 export const metadata: Metadata = {
   title: "Tropical Runway | PNB Mindanao 6",

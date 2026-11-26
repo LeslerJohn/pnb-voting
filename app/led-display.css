@@ -2,7 +2,7 @@
 .stage-page { min-height: 100svh; }
 .stage-page .stage-shell { width: 100%; max-width: none; }
 
-@media (min-width: 701px) and (min-height: 480px) {
+@media (min-width: 1024px) and (min-height: 700px) {
   .stage-page { height: 100svh; min-height: 0; display: flex; flex-direction: column; }
   .stage-page > .topbar { flex: none; min-height: 64px; }
   .stage-page > footer { flex: none; padding-block: 9px; font-size: clamp(.7rem, 1.35svh, 1rem); }

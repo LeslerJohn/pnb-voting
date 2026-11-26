@@ -1,0 +1,206 @@
+/* Page composition: full-width shells, centered focal points, readable controls. */
+body { line-height: 1.5; }
+h1, h2, h3 { text-wrap: balance; }
+.app-page { min-height: 100svh; display: flex; flex-direction: column; }
+.app-page > main { flex: 1; padding-bottom: 24px; }
+.app-page > footer { margin-top: auto; }
+.topbar { padding-block: 18px; gap: 16px 24px; }
+.topbar > a:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; border-radius: 4px; }
+.top-actions [aria-pressed="true"] { color: var(--primary-foreground); background: var(--primary); border-color: var(--primary); }
+.runway-hero { justify-content: center; min-height: clamp(230px, 28vw, 330px); background-image: linear-gradient(90deg, #f3fff080, #f3fff0bf 50%, #f3fff080), url("/tropical-day.webp"); }
+.hero-copy { width: 100%; text-align: center; padding: 32px 24px; }
+.hero-copy .eyebrow, .qr-copy .eyebrow { justify-content: center; }
+.hero-copy h1 { font-size: clamp(3.2rem, 7.5vw, 6rem); line-height: 1.04; margin-block: 8px 12px; }
+.hero-copy .phase-chip { margin-top: 18px; }
+.section-heading h2, .host-card h2, .ballot-form-panel h2, .receipt h2 { line-height: 1.12; }
+.section-heading p { max-width: 65ch; line-height: 1.6; }
+
+/* Five contestants form a centered row; incomplete rows stay centered too. */
+.ballot-section { margin: 32px auto 0; max-width: 1440px; }
+.ballot-section > .section-heading { position: relative; flex-direction: column; align-items: center; text-align: center; gap: 12px; margin-bottom: 20px; }
+.ballot-section > .category-switch { margin: 0 auto 24px; }
+.nominee-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px; }
+.nominee-card { flex: 0 1 calc((100% - 64px) / 5); max-width: 260px; align-content: start; }
+.nominee-name { text-align: center; padding: 14px 12px; line-height: 1.4; }
+.ballot-actions { justify-content: center; margin-top: 24px; }
+.ballot-actions > button { min-width: min(100%, 280px); }
+.ballot-shell > .empty-panel, .ballot-shell > .receipt { width: 100%; max-width: 760px; margin: 28px auto 0; padding: clamp(24px, 4vw, 40px); }
+.ballot-shell > .empty-panel { min-height: 150px; flex-direction: column; gap: 14px; }
+.ballot-shell > .empty-panel p, .receipt p { max-width: 52ch; }
+.ballot-form-panel { width: 100%; max-width: 640px; margin-top: 28px; padding: clamp(20px, 4vw, 36px); }
+.ballot-form-panel h2 { text-align: center; margin: 16px 0 24px; }
+.ballot-form-panel > [data-slot="button"] { padding-left: 0; }
+.review-choices { gap: 12px; margin-bottom: 24px; }
+.review-choices > div { padding: 14px; }
+.review-choices dd { margin: 5px 0 0; }
+.ballot-form-panel form { gap: 12px; }
+.ballot-form-panel [type="submit"] { width: 100%; margin-top: 8px; }
+.ballot-shell > .voted-banner { width: 100%; max-width: 760px; margin: 24px auto 0; }
+.voted-banner { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid #90bda0; border-radius: 13px; background: #e2f5e8; color: #285f3d; }
+.voted-banner > svg { flex: none; color: var(--primary); }
+.voted-banner h2 { font: 400 clamp(1.7rem, 3.5vw, 2.35rem)/1.05 var(--display); margin-bottom: 3px; }
+.voted-banner p { color: #3c6a4d; font-size: .9rem; }
+.voted-banner .receipt-id { margin-top: 4px; font-family: monospace; font-size: .78rem; color: var(--primary); }
+.your-vote { position: absolute; z-index: 2; left: 50%; bottom: 9px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.3; white-space: nowrap; box-shadow: 0 2px 8px #0b3f3926; }
+.your-vote svg { width: 12px; height: 12px; }
+
+/* Host workspace keeps related controls together and forms at a useful width. */
+.host-heading { align-items: center; width: 100%; max-width: 1600px; margin: 16px auto 28px; }
+.host-heading h1 { font-size: clamp(2.8rem, 5vw, 4.5rem); line-height: 1.08; margin-top: 6px; }
+.host-entry { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.host-entry .host-heading { justify-content: center; text-align: center; margin: 24px 0; }
+.host-entry > .notice { width: min(100%, 440px); }
+.sign-in { width: 100%; max-width: 440px; margin: 0 auto 32px; padding: clamp(24px, 4vw, 36px); gap: 18px; }
+.sign-in > svg { justify-self: center; }
+.sign-in h2, .sign-in > p { text-align: center; }
+.sign-in h2 { margin: 0; }
+.sign-in > p { margin-top: -10px; }
+.sign-in > button { width: 100%; }
+.host-workspace { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.4fr); gap: 24px; align-items: start; width: 100%; max-width: 1600px; margin-inline: auto; }
+.host-workspace > * { min-width: 0; margin: 0; }
+.host-workspace > .phase-panel, .host-workspace > .results-section { grid-column: 1 / -1; }
+.host-workspace > .host-nominees:last-of-type { grid-column: 2; }
+.host-workspace:not(:has(.host-codes)) > .host-nominees { grid-column: 1 / -1; }
+.host-card { padding: clamp(20px, 2.5vw, 32px); }
+.host-card .section-heading { margin-bottom: 24px; }
+.host-card p + p { margin-top: 6px; }
+.phase-panel { gap: 24px; }
+.phase-panel > div:first-child { flex-basis: min(320px, 100%); }
+.phase-panel h2 { margin-top: 12px; }
+.host-metrics { gap: 12px; }
+.host-workspace > .projector-panel { grid-column: 1 / -1; }
+.projector-panel .section-heading { margin-bottom: 20px; }
+.projector-open { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 16px; border: 1px solid #b7d6c6; border-radius: 11px; background: #f0faf4; }
+.projector-open > p { flex: 1 1 260px; max-width: 65ch; color: var(--muted-foreground); font-size: .86rem; }
+.projector-view { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; margin-top: 18px; }
+.projector-view .category-switch { margin: 0; }
+.projector-category { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.projector-category > span { font-size: .78rem; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .08em; }
+.projector-category .category-switch { margin: 0; }
+.projector-panel .category-switch button { min-height: 44px; }
+.projector-view .category-switch button:disabled { opacity: .45; }
+.results-playback { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; margin-top: 20px; padding: 16px; border: 1px solid #d9c58e; border-radius: 11px; background: #fff9e7; }
+.results-playback > div:first-child { flex: 1 1 300px; }
+.results-playback h3 { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+.results-playback p { color: #5f5232; font-size: .86rem; max-width: 65ch; }
+.results-playback .field-hint { flex-basis: 100%; margin: 0; color: #7b6630; }
+.results-playback > button { flex: none; }
+.race-display-setting { margin-top: 0; padding-top: 24px; gap: 20px; }
+.issue-form { gap: 12px; }
+.issue-form label { flex: 1 1 140px; }
+.issue-form input { width: 100%; }
+.nominee-editor { max-width: none; gap: 16px; margin-bottom: 24px; }
+.editor-fields { gap: 16px 12px; }
+.editor-fields label { min-width: 0; gap: 7px; }
+.editor-fields input[type="file"] { min-width: 0; font-size: .85rem; }
+.form-actions { gap: 10px; }
+.nominee-admin-list { max-height: 430px; }
+.nominee-admin-list li { padding-block: 10px; gap: 12px; }
+.host-nominees .category-switch { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.host-nominees .category-switch button { flex-wrap: wrap; }
+.empty-text { padding: 24px 12px; text-align: center; }
+
+/* Results and the event screen share a central presentation axis. */
+.results-heading { justify-content: center; align-items: center; text-align: center; margin-bottom: 24px; }
+.result-panel { padding: clamp(20px, 3vw, 32px); }
+.result-panel > .eyebrow, .result-panel > h3 { text-align: center; }
+.winner-portraits { justify-content: center; gap: 20px; margin-block: 20px; }
+.winner-item { text-align: center; }
+.winner-item:not(:only-child) { width: min(100%, clamp(110px, 11vw, 155px)); }
+.result-rows { margin-top: 24px; }
+.result-rows li { margin-bottom: 16px; }
+.stage-page { display: flex; flex-direction: column; }
+.stage-page > main { flex: 1; }
+.stage-page > footer { margin-top: auto; }
+.topbar-stage { justify-content: center; }
+.stage-page .hero-copy { text-align: center; }
+.stage-page .hero-copy h1 { font-size: clamp(3rem, min(7vw, 8svh), 6rem); }
+.stage-page .stage-compact .hero-copy, .stage-page .stage-race .hero-copy { justify-content: center; flex-wrap: wrap; gap: 12px 24px; }
+.stage-page .stage-compact .hero-copy h1, .stage-page .stage-race .hero-copy h1 { font-size: clamp(2.3rem, 5svh, 4.5rem); }
+.stage-page .stage-compact .hero-copy > p:not(.eyebrow) { display: none; }
+.qr-panel, .stage-page .qr-panel { justify-content: center; gap: clamp(32px, 6vw, 120px); }
+.qr-copy, .stage-page .qr-copy { text-align: center; max-width: min(56ch, 58%); }
+.qr-copy h2, .stage-page .qr-copy h2 { font-size: clamp(2.8rem, min(7vw, 9svh), 6rem); line-height: 1.05; }
+.qr-copy .turnout { justify-content: center; }
+.spotlight-slide, .stage-page .spotlight-slide { max-width: 1200px; width: 100%; margin-inline: auto; grid-template-columns: minmax(100px, min(28vw, 34svh)) minmax(0, 1fr); gap: clamp(24px, 4vw, 80px); }
+.spotlight-slide > div:last-child { text-align: center; }
+.spotlight h2, .stage-page .spotlight h2 { font-size: clamp(2.5rem, min(6vw, 9svh), 6rem); line-height: 1.08; }
+.spotlight-controls { justify-content: center; gap: 12px; margin-top: 24px; }
+.stage-compact .winner-item:only-child { justify-content: center; }
+.regatta-heading { justify-content: center; text-align: center; gap: 16px 32px; }
+.race-kicker { justify-content: center; }
+.race-toolbar { justify-content: center; }
+.regatta-winners { justify-content: center; text-align: center; }
+
+@media (min-width: 1024px) and (min-height: 700px) {
+  .stage-page .result-panel { padding: clamp(16px, 2svh, 24px); }
+  .stage-page .winner-portraits { margin-block: 16px; gap: 16px; }
+  .stage-page .winner-item:not(:only-child) { width: clamp(90px, 12svh, 140px); }
+  .stage-page .result-rows { margin-top: 16px; }
+  .stage-page .result-rows li { margin-bottom: 10px; }
+  .stage-page .result-rows li:last-child { margin-bottom: 0; }
+}
+
+@media (max-width: 1080px) {
+  .nominee-card { flex-basis: calc((100% - 32px) / 3); }
+  .host-workspace { grid-template-columns: minmax(0, 1fr); }
+  .host-workspace > .host-nominees:last-of-type { grid-column: 1; }
+  .host-card .section-heading p { max-width: 70ch; }
+}
+@media (max-width: 1000px) {
+  .topbar-stage { flex-direction: column; justify-content: center; }
+  .topbar-stage .top-actions { flex: 0 1 auto; justify-content: center; width: 100%; }
+  .qr-panel, .stage-page .qr-panel { flex-direction: column; align-items: center; padding: clamp(24px, 5vw, 44px); gap: 28px; }
+  .qr-copy, .stage-page .qr-copy { max-width: 56ch; width: 100%; }
+  .qr-image, .stage-page .qr-image { width: min(65vw, 280px); max-width: 100%; }
+}
+@media (max-width: 600px) {
+  .topbar { flex-direction: column; justify-content: center; padding-block: 20px 16px; gap: 16px; }
+  .top-actions { flex: 0 1 auto; width: 100%; justify-content: center; gap: 8px; }
+  .top-actions [data-slot="button"] { flex: 0 1 auto; min-width: 0; }
+  .hero-copy { padding: 28px 16px; }
+  .hero-copy h1, .stage-page .hero-copy h1 { font-size: clamp(2.8rem, 11vw, 4rem); }
+  .runway-hero, .stage-shell .runway-hero { min-height: 240px; }
+  .hero-copy .eyebrow { letter-spacing: .1em; font-size: .63rem; }
+  .ballot-section { margin-top: 26px; }
+  .voted-banner { align-items: flex-start; padding: 14px 16px; }
+  .nominee-grid { gap: 12px; }
+  .nominee-card { flex-basis: calc((100% - 12px) / 2); }
+  .nominee-name { padding: 12px 8px; font-size: .88rem; }
+  .ballot-section > .category-switch { width: 100%; }
+  .ballot-actions { margin-top: 18px; }
+  .host-heading { justify-content: center; text-align: center; gap: 16px; margin-block: 12px 24px; }
+  .host-heading > div { flex-basis: 100%; }
+  .host-workspace { gap: 16px; }
+  .host-card { padding: 20px 16px; }
+  .phase-panel { justify-content: center; text-align: center; gap: 20px; }
+  .phase-panel > div:first-child { flex-basis: 100%; }
+  .host-metrics { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; }
+  .phase-panel > button { width: 100%; }
+  .projector-open, .projector-view, .projector-category { justify-content: center; }
+  .projector-view > .category-switch, .projector-category .category-switch { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .results-playback { justify-content: center; text-align: center; }
+  .results-playback > div:first-child { flex-basis: 100%; }
+  .results-playback > button { width: 100%; }
+  .race-display-setting { justify-content: center; gap: 16px; padding-top: 20px; }
+  .race-display-setting > button { width: 100%; }
+  .issue-form > button { width: 100%; }
+  .editor-preview { width: 54px; }
+  .editor-fields { grid-template-columns: minmax(0, 1fr); }
+  .form-actions > button { flex: 1; }
+  .nominee-admin-list li { gap: 8px; }
+  .results-heading { flex-direction: column-reverse; gap: 10px; }
+  .result-grid { gap: 20px; }
+  .stage-page .stage-compact .hero-copy, .stage-page .stage-race .hero-copy { display: flex; flex-direction: column; align-items: center; padding: 20px 16px; }
+  .stage-page .stage-compact .runway-hero, .stage-page .stage-race .runway-hero { min-height: 0; }
+  .stage-page .stage-compact .hero-copy h1, .stage-page .stage-race .hero-copy h1 { font-size: clamp(2.4rem, 10vw, 3.5rem); margin: 0; }
+  .stage-page .stage-compact .hero-copy .phase-chip, .stage-page .stage-race .hero-copy .phase-chip { margin: 0; }
+  .spotlight-slide, .stage-page .spotlight-slide { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; }
+  .spotlight-portrait { width: min(65vw, 240px); }
+  .spotlight h2, .stage-page .spotlight h2 { font-size: clamp(2.5rem, 10vw, 3.5rem); }
+  .spotlight-slide .eyebrow { letter-spacing: .1em; }
+  .spotlight-controls { gap: 8px; }
+  .regatta-heading > button { width: 100%; }
+  .race-toolbar .category-switch { width: 100%; }
+  .regatta-footer { justify-content: center; text-align: center; }
+}
